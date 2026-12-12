@@ -3,30 +3,18 @@
 @tailwind utilities;
 
 @layer base {
-  html {
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  html { font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; }
+  h1, h2, h3, h4 { font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; letter-spacing: -0.02em; }
+  :focus-visible { outline: 2px solid #4c6ee6; outline-offset: 2px; }
+  input:focus, select:focus { border-color: #9b60aa; }
+  .tabular-nums { font-variant-numeric: tabular-nums; }
+  td.tabular-nums { white-space: nowrap; }
+
+  /* Research-table: rule-separated rows, flush with the page edges. */
+  th:first-child, td:first-child { padding-left: 0 !important; }
+  th:last-child, td:last-child { padding-right: 0 !important; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0ms !important; }
   }
-
-  .tabular-nums {
-    font-variant-numeric: tabular-nums;
-  }
-}
-
-/* Subtle enterprise scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 3px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
 }

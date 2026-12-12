@@ -1,35 +1,30 @@
-/** @type {import('tailwindcss').Config} */
+/** Tokens from DESIGN.md. */
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       fontFamily: {
-        sans: [
-          'Inter',
-          '-apple-system',
-          'BlinkMacSystemFont',
-          '"Segoe UI"',
-          'Roboto',
-          'sans-serif',
-        ],
-        mono: [
-          '"JetBrains Mono"',
-          'ui-monospace',
-          'SFMono-Regular',
-          'Menlo',
-          'Monaco',
-          'Consolas',
-          'monospace',
-        ],
+        display: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'Menlo', 'Consolas', 'monospace'],
       },
       colors: {
-        navy: {
-          950: '#0B1120',
-          900: '#0F172A',
-          800: '#1E293B',
-          700: '#334155',
-        },
+        primary: '#17171c',
+        ink: '#212121',
+        soft: '#45454d',
+        muted: '#6f6f82', // DESIGN slate, darkened slightly to pass 4.5:1 on stone washes
+        hairline: '#d9d9dd',
+        line: '#e5e7eb',
+        stone: '#eeece7',
+        forest: '#003c33',
+        action: '#1863dc',
+        wash: '#f1f5ff',
+        coral: { DEFAULT: '#ff7759', soft: '#ffad9b' },
+        good: '#0b6b47',
+        warn: '#955200',
+        bad: '#b30000',
       },
+      borderRadius: { xs: '4px', DEFAULT: '8px', md: '16px', lg: '22px' },
     },
   },
   plugins: [],

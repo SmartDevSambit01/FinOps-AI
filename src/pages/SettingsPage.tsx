@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Save } from 'lucide-react';
+import { Save } from 'lucide-react';
 import { useFinOps } from '../store/finopsStore';
 import { Badge } from '../components/ui/StatusBadge';
 
@@ -19,7 +19,7 @@ export const SettingsPage: React.FC = () => {
       return;
     }
     if (!/^https?:\/\//i.test(form.trueForgePipelineEndpoint.trim())) {
-      setErrorMsg('Orchestration endpoint must begin with http:// or https://.');
+      setErrorMsg('The TrueForge endpoint must start with http:// or https://.');
       return;
     }
     setErrorMsg(null);
@@ -27,76 +27,76 @@ export const SettingsPage: React.FC = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 max-w-4xl">
+    <form onSubmit={handleSubmit} className="space-y-5">
       {/* Organisation Profile */}
-      <div className="rounded border border-slate-200 bg-white p-5">
-        <div className="border-b border-slate-100 pb-3">
-          <h2 className="text-sm font-semibold text-slate-900">Organisation Profile</h2>
-          <p className="text-xs text-slate-500">
-            Legal entity identifiers used for GSTIN validation, TDS Form 26Q matching, and audit attribution.
+      <div className="border-t border-ink pt-4">
+        <div className="border-b border-line pb-3">
+          <h2 className="text-lg font-medium text-ink">Organisation</h2>
+          <p className="text-sm text-muted">
+            Used to check GSTINs, match TDS on Form 26Q and record who did what.
           </p>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 text-xs">
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 text-sm">
           <div>
-            <label className="block font-medium text-slate-700 mb-1">
-              Registered Legal Name
+            <label className="block font-medium text-soft mb-1">
+              Registered legal name
             </label>
             <input
               type="text"
               value={form.orgName}
               onChange={(e) => setForm({ ...form, orgName: e.target.value })}
-              className="h-9 w-full rounded border border-slate-200 px-3 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+              className="h-9 w-full rounded-xs border border-hairline px-3 text-sm text-ink focus:border-action/30 focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block font-medium text-slate-700 mb-1">Fiscal Year</label>
+            <label className="block font-medium text-soft mb-1">Fiscal year</label>
             <input
               type="text"
               value={form.fyLabel}
               onChange={(e) => setForm({ ...form, fyLabel: e.target.value })}
-              className="h-9 w-full rounded border border-slate-200 px-3 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+              className="h-9 w-full rounded-xs border border-hairline px-3 text-sm text-ink focus:border-action/30 focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block font-medium text-slate-700 mb-1">Primary GSTIN</label>
+            <label className="block font-medium text-soft mb-1">Primary GSTIN</label>
             <input
               type="text"
               value={form.gstin}
               onChange={(e) => setForm({ ...form, gstin: e.target.value })}
-              className="h-9 w-full rounded border border-slate-200 px-3 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+              className="h-9 w-full rounded-xs border border-hairline px-3 font-mono text-sm text-ink focus:border-action/30 focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block font-medium text-slate-700 mb-1">Corporate PAN</label>
+            <label className="block font-medium text-soft mb-1">Company PAN</label>
             <input
               type="text"
               value={form.pan}
               onChange={(e) => setForm({ ...form, pan: e.target.value })}
-              className="h-9 w-full rounded border border-slate-200 px-3 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+              className="h-9 w-full rounded-xs border border-hairline px-3 font-mono text-sm text-ink focus:border-action/30 focus:outline-none"
             />
           </div>
         </div>
       </div>
 
       {/* Reconciliation & Approval Guardrails */}
-      <div className="rounded border border-slate-200 bg-white p-5">
-        <div className="border-b border-slate-100 pb-3">
-          <h2 className="text-sm font-semibold text-slate-900">
-            Matching Tolerances & Approval Guardrails
+      <div className="border-t border-ink pt-4">
+        <div className="border-b border-line pb-3">
+          <h2 className="text-lg font-medium text-ink">
+            Matching and approval limits
           </h2>
-          <p className="text-xs text-slate-500">
-            Control when FinOps agents auto-reconcile minor rounding vs escalate to Finance Manager approval.
+          <p className="text-sm text-muted">
+            Decide when small rounding differences match automatically and when a Finance Manager has to approve.
           </p>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3 text-xs">
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3 text-sm">
           <div>
-            <label className="block font-medium text-slate-700 mb-1">
-              Auto-Match Rounding Tolerance (₹)
+            <label className="block font-medium text-soft mb-1">
+              Auto-match rounding tolerance (₹)
             </label>
             <input
               type="number"
@@ -106,13 +106,13 @@ export const SettingsPage: React.FC = () => {
               onChange={(e) =>
                 setForm({ ...form, autoMatchToleranceInr: Number(e.target.value) || 0 })
               }
-              className="h-9 w-full rounded border border-slate-200 px-3 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+              className="h-9 w-full rounded-xs border border-hairline px-3 font-mono text-sm text-ink focus:border-action/30 focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block font-medium text-slate-700 mb-1">
-              Human Approval Threshold (₹)
+            <label className="block font-medium text-soft mb-1">
+              Approval needed above (₹)
             </label>
             <input
               type="number"
@@ -122,13 +122,13 @@ export const SettingsPage: React.FC = () => {
               onChange={(e) =>
                 setForm({ ...form, approvalThresholdInr: Number(e.target.value) || 0 })
               }
-              className="h-9 w-full rounded border border-slate-200 px-3 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+              className="h-9 w-full rounded-xs border border-hairline px-3 font-mono text-sm text-ink focus:border-action/30 focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block font-medium text-slate-700 mb-1">
-              Duplicate Detection Window (Days)
+            <label className="block font-medium text-soft mb-1">
+              Duplicate check window (days)
             </label>
             <input
               type="number"
@@ -141,56 +141,56 @@ export const SettingsPage: React.FC = () => {
                   duplicateDetectionWindowDays: Number(e.target.value) || 30,
                 })
               }
-              className="h-9 w-full rounded border border-slate-200 px-3 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+              className="h-9 w-full rounded-xs border border-hairline px-3 font-mono text-sm text-ink focus:border-action/30 focus:outline-none"
             />
           </div>
         </div>
 
-        <label className="mt-4 flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
+        <label className="mt-4 flex items-center gap-2.5 text-sm text-soft cursor-pointer">
           <input
             type="checkbox"
             checked={form.tdsAutoReconcileEnabled}
             onChange={(e) =>
               setForm({ ...form, tdsAutoReconcileEnabled: e.target.checked })
             }
-            className="h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
+            className="h-4 w-4 rounded border-hairline text-action focus:ring-action"
           />
           <span>
-            Enable automated Section 194C / 194J TDS variance classification (always requires approval for journal posting)
+            Let the agents classify Section 194C and 194J TDS differences. Posting a journal still needs approval.
           </span>
         </label>
       </div>
 
       {/* Connectors & TrueForge Runtime */}
-      <div className="rounded border border-slate-200 bg-white p-5">
-        <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
+      <div className="border-t border-ink pt-4">
+        <div className="border-b border-line pb-3 flex items-center justify-between">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">
-              ERP Connectors & TrueForge Agent Runtime
+            <h2 className="text-lg font-medium text-ink">
+              ERP and TrueForge connections
             </h2>
-            <p className="text-xs text-slate-500">
-              Live integration endpoints for bank statement ingestion, ledger posting, and multi-agent execution.
+            <p className="text-sm text-muted">
+              Where bank statements come from, where ledger entries go and where the agents run.
             </p>
           </div>
-          <Badge variant="green" icon={<CheckCircle2 className="h-3 w-3" />}>
-            Pipeline Ready
+          <Badge variant="green">
+            Ready
           </Badge>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 text-xs">
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 text-sm">
           <div>
-            <label className="block font-medium text-slate-700 mb-1">ERP Connector</label>
+            <label className="block font-medium text-soft mb-1">ERP connector</label>
             <input
               type="text"
               value={form.erpConnector}
               onChange={(e) => setForm({ ...form, erpConnector: e.target.value })}
-              className="h-9 w-full rounded border border-slate-200 px-3 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+              className="h-9 w-full rounded-xs border border-hairline px-3 text-sm text-ink focus:border-action/30 focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block font-medium text-slate-700 mb-1">
-              TrueForge Orchestration Endpoint
+            <label className="block font-medium text-soft mb-1">
+              TrueForge endpoint
             </label>
             <input
               type="text"
@@ -198,14 +198,14 @@ export const SettingsPage: React.FC = () => {
               onChange={(e) =>
                 setForm({ ...form, trueForgePipelineEndpoint: e.target.value })
               }
-              className="h-9 w-full rounded border border-slate-200 px-3 font-mono text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+              className="h-9 w-full rounded-xs border border-hairline px-3 font-mono text-sm text-ink focus:border-action/30 focus:outline-none"
             />
           </div>
         </div>
       </div>
 
       {errorMsg && (
-        <div className="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-800">
+        <div className="rounded border border-bad/25 bg-bad/5 px-3 py-2 text-sm font-medium text-bad">
           {errorMsg}
         </div>
       )}
@@ -213,10 +213,10 @@ export const SettingsPage: React.FC = () => {
       <div className="flex justify-end">
         <button
           type="submit"
-          className="inline-flex items-center gap-1.5 rounded bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800"
+          className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-black"
         >
           <Save className="h-3.5 w-3.5" />
-          <span>Save Policy & Connector Settings</span>
+          <span>Save settings</span>
         </button>
       </div>
     </form>

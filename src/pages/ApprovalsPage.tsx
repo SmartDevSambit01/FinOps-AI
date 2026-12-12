@@ -3,7 +3,6 @@ import {
   ArrowUpRight,
   Check,
   CheckCircle2,
-  ShieldCheck,
   X,
 } from 'lucide-react';
 import { useFinOps } from '../store/finopsStore';
@@ -47,18 +46,18 @@ export const ApprovalsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       {/* Summary & Tabs */}
-      <div className="flex flex-col gap-3 rounded border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-t border-ink pt-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           {(
             [
-              { id: 'pending', label: `Pending Review (${pendingCount})` },
+              { id: 'pending', label: `To review (${pendingCount})` },
               {
                 id: 'decided',
-                label: `Completed & Rejected (${periodApprovals.length - pendingCount})`,
+                label: `Decided (${periodApprovals.length - pendingCount})`,
               },
-              { id: 'all', label: `All Requests (${periodApprovals.length})` },
+              { id: 'all', label: `All (${periodApprovals.length})` },
             ] as const
           ).map((opt) => (
             <button
@@ -66,10 +65,10 @@ export const ApprovalsPage: React.FC = () => {
               type="button"
               onClick={() => setTab(opt.id)}
               className={cn(
-                'rounded px-3 py-1.5 text-xs font-semibold border transition-colors',
+                'rounded-full px-3 py-1.5 text-sm font-medium border transition-colors',
                 tab === opt.id
-                  ? 'border-blue-700 bg-blue-50 text-blue-800'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  ? 'border-primary bg-wash text-action'
+                  : 'border-hairline bg-white text-soft hover:bg-stone/40'
               )}
             >
               {opt.label}
@@ -77,10 +76,10 @@ export const ApprovalsPage: React.FC = () => {
           ))}
         </div>
 
-        <div className="flex items-center gap-3 text-xs">
-          <div className="text-slate-500">
-            Pending Financial Impact:{' '}
-            <span className="font-mono font-semibold text-slate-900 tabular-nums">
+        <div className="flex items-center gap-3 text-sm">
+          <div className="text-muted">
+            Amount awaiting approval:{' '}
+            <span className="font-mono font-medium text-ink tabular-nums">
               {formatINR(pendingValue)}
             </span>
           </div>
@@ -88,7 +87,7 @@ export const ApprovalsPage: React.FC = () => {
       </div>
 
       {/* Approval Cards */}
-      <div className="space-y-4">
+      <div className="space-y-8">
         {visibleApprovals.map((apr) => {
           const isPending = apr.status === 'PENDING';
           const isRejecting = rejectingId === apr.id;
@@ -96,16 +95,16 @@ export const ApprovalsPage: React.FC = () => {
           return (
             <div
               key={apr.id}
-              className="rounded border border-slate-200 bg-white p-5"
+              className="border-t border-ink pt-4"
             >
-              <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 lg:flex-row lg:items-start lg:justify-between">
+              <div className="flex flex-col gap-3 border-b border-line pb-4 lg:flex-row lg:items-start lg:justify-between">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs font-semibold text-slate-900">
+                    <span className="font-mono text-sm font-medium text-ink">
                       {apr.id}
                     </span>
                     <ApprovalStatusBadge status={apr.status} />
-                    <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                    <span className="rounded-full border border-coral px-2.5 py-0.5 text-xs text-ink">
                       {apr.actionType}
                     </span>
                     <button
@@ -113,66 +112,66 @@ export const ApprovalsPage: React.FC = () => {
                       onClick={() =>
                         navigate('investigations', { exceptionId: apr.exceptionId })
                       }
-                      className="inline-flex items-center gap-0.5 font-mono text-[11px] font-medium text-blue-700 hover:underline"
+                      className="inline-flex items-center gap-0.5 font-mono text-xs font-medium text-action hover:underline"
                     >
                       <span>{apr.exceptionId}</span>
                       <ArrowUpRight className="h-3 w-3" />
                     </button>
                   </div>
-                  <h3 className="text-sm font-semibold text-slate-900">{apr.title}</h3>
-                  <div className="text-xs text-slate-500">
+                  <h3 className="text-lg font-medium text-ink">{apr.title}</h3>
+                  <div className="text-sm text-muted">
                     Requested by{' '}
-                    <span className="font-medium text-slate-700">
+                    <span className="font-medium text-soft">
                       {apr.requestedByName || apr.requestingAgent}
                     </span>{' '}
                     · {formatDateTime(apr.requestedAt)} · Counterparty:{' '}
-                    <span className="font-medium text-slate-700">{apr.supplierName}</span>
+                    <span className="font-medium text-soft">{apr.supplierName}</span>
                   </div>
                 </div>
 
-                <div className="rounded border border-slate-200 bg-slate-50 px-3.5 py-2 text-right shrink-0">
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-                    Financial Impact
+                <div className="rounded border border-hairline bg-stone/40 px-3.5 py-2 text-right shrink-0">
+                  <div className="text-xs font-medium text-muted">
+                    Amount
                   </div>
-                  <div className="font-mono text-base font-semibold text-slate-900 tabular-nums">
+                  <div className="font-mono text-base font-medium text-ink tabular-nums">
                     {formatINR(apr.financialImpact)}
                   </div>
                 </div>
               </div>
 
               {/* Action, Reason, and Supporting Evidence */}
-              <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+              <div className="mt-4 grid grid-cols-1 gap-10 lg:grid-cols-12">
                 <div className="lg:col-span-7 space-y-3">
                   <div>
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                      Pending Action
+                    <div className="text-xs font-medium text-muted">
+                      Action
                     </div>
-                    <div className="mt-1 rounded border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-medium text-slate-900">
+                    <div className="mt-1 rounded border border-hairline bg-stone/40 px-3 py-2 text-sm font-medium text-ink">
                       {apr.pendingAction}
                     </div>
                   </div>
 
                   <div>
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                      Reason for Proposed Action
+                    <div className="text-xs font-medium text-muted">
+                      Why
                     </div>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-700">{apr.reason}</p>
-                    <p className="mt-1 text-[11px] text-slate-500">{apr.impactNote}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-soft">{apr.reason}</p>
+                    <p className="mt-1 text-xs text-muted">{apr.impactNote}</p>
                   </div>
                 </div>
 
                 <div className="lg:col-span-5">
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
-                    Supporting Evidence
+                  <div className="text-xs font-medium text-muted mb-1.5">
+                    Evidence
                   </div>
-                  <div className="rounded border border-slate-200 divide-y divide-slate-100 text-xs">
+                  <div className="rounded border border-hairline divide-y divide-line text-sm">
                     {apr.supportingEvidence.map((item) => (
                       <div
                         key={item.label}
                         className="flex items-center justify-between gap-2 px-3 py-2"
                       >
-                        <span className="text-slate-500">{item.label}</span>
-                        <span className="font-mono font-medium text-slate-900 text-right">
+                        <span className="text-muted">{item.label}</span>
+                        <span className="font-mono font-medium text-ink text-right">
                           {item.value}
                         </span>
                       </div>
@@ -183,7 +182,7 @@ export const ApprovalsPage: React.FC = () => {
 
               {/* Interactive Decision Workflow */}
               {isPending ? (
-                <div className="mt-4 border-t border-slate-100 pt-4">
+                <div className="mt-4 border-t border-line pt-4">
                   {!isRejecting ? (
                     <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                       <input
@@ -192,8 +191,8 @@ export const ApprovalsPage: React.FC = () => {
                         onChange={(e) =>
                           setNotes((prev) => ({ ...prev, [apr.id]: e.target.value }))
                         }
-                        placeholder="Optional approval verification note (e.g., checked Form 26Q / GRN)…"
-                        className="h-8 flex-1 rounded border border-slate-200 bg-white px-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
+                        placeholder="Add a note (optional), such as what you checked"
+                        className="h-10 w-full sm:flex-1 rounded-xs border border-hairline bg-white px-3 text-sm text-ink placeholder:text-muted focus:border-action/30 focus:outline-none"
                       />
                       <div className="flex items-center gap-2 shrink-0">
                         <button
@@ -202,7 +201,7 @@ export const ApprovalsPage: React.FC = () => {
                             setRejectingId(apr.id);
                             setRejectionReason('');
                           }}
-                          className="inline-flex items-center gap-1.5 rounded border border-red-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-bad/25 bg-white px-3.5 py-1.5 text-sm font-medium text-bad hover:bg-bad/5"
                         >
                           <X className="h-3.5 w-3.5" />
                           <span>Reject</span>
@@ -210,31 +209,31 @@ export const ApprovalsPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => approveRequest(apr.id, notes[apr.id] || '')}
-                          className="inline-flex items-center gap-1.5 rounded bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-good px-3.5 py-1.5 text-sm font-medium text-white hover:bg-good/90"
                         >
                           <Check className="h-3.5 w-3.5" />
-                          <span>Approve & Execute</span>
+                          <span>Approve and run</span>
                         </button>
                       </div>
                     </div>
                   ) : (
-                    <div className="rounded border border-red-200 bg-red-50/70 p-3 space-y-2.5">
-                      <div className="text-xs font-semibold text-red-900">
-                        Specify Rejection Reason for Audit Trail ({apr.id})
+                    <div className="rounded border border-bad/25 bg-bad/5 p-3 space-y-2.5">
+                      <div className="text-sm font-medium text-bad">
+                        Why are you rejecting it? This goes in the audit log ({apr.id})
                       </div>
                       <div className="flex flex-col gap-2 sm:flex-row">
                         <input
                           type="text"
                           value={rejectionReason}
                           onChange={(e) => setRejectionReason(e.target.value)}
-                          placeholder="Reason for rejecting proposed action (e.g., request vendor credit note first)…"
-                          className="h-8 flex-1 rounded border border-red-200 bg-white px-3 text-xs text-slate-900 focus:border-red-600 focus:outline-none"
+                          placeholder="For example, ask the vendor for a credit note first"
+                          className="h-10 w-full sm:flex-1 rounded-xs border border-bad/25 bg-white px-3 text-sm text-ink focus:border-bad/25 focus:outline-none"
                         />
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
                             onClick={() => setRejectingId(null)}
-                            className="rounded border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                            className="rounded border border-hairline bg-white px-3 py-1.5 text-sm font-medium text-soft hover:bg-stone/40"
                           >
                             Cancel
                           </button>
@@ -243,13 +242,13 @@ export const ApprovalsPage: React.FC = () => {
                             disabled={rejectionReason.trim().length < 3}
                             onClick={() => handleConfirmReject(apr)}
                             className={cn(
-                              'rounded px-3 py-1.5 text-xs font-semibold text-white',
+                              'rounded-full px-3 py-1.5 text-sm font-medium text-white',
                               rejectionReason.trim().length < 3
-                                ? 'bg-red-300 cursor-not-allowed'
-                                : 'bg-red-700 hover:bg-red-800'
+                                ? 'bg-bad/40 cursor-not-allowed'
+                                : 'bg-bad hover:bg-bad/90'
                             )}
                           >
-                            Confirm Rejection
+                            Confirm rejection
                           </button>
                         </div>
                       </div>
@@ -257,27 +256,27 @@ export const ApprovalsPage: React.FC = () => {
                   )}
                 </div>
               ) : (
-                <div className="mt-4 border-t border-slate-100 pt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-xs">
+                <div className="mt-4 border-t border-line pt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between text-sm">
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-2">
                       {apr.status === 'VERIFIED' || apr.status === 'EXECUTED' ? (
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
+                        <CheckCircle2 className="h-3.5 w-3.5 text-good" />
                       ) : (
-                        <X className="h-3.5 w-3.5 text-red-700" />
+                        <X className="h-3.5 w-3.5 text-bad" />
                       )}
-                      <span className="font-medium text-slate-900">
+                      <span className="font-medium text-ink">
                         {apr.executionOutcome}
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-500">
+                    <div className="text-xs text-muted">
                       Decided by {apr.decidedBy} on{' '}
-                      {apr.decidedAt ? formatDateTime(apr.decidedAt) : '—'}
+                      {apr.decidedAt ? formatDateTime(apr.decidedAt) : '-'}
                       {apr.decisionNote ? ` · Note: "${apr.decisionNote}"` : ''}
                     </div>
                   </div>
                   {apr.verificationStatus === 'verified' && (
-                    <Badge variant="green" icon={<ShieldCheck className="h-3 w-3" />}>
-                      Verified Outcome
+                    <Badge variant="green">
+                      Verified result
                     </Badge>
                   )}
                 </div>
@@ -287,8 +286,8 @@ export const ApprovalsPage: React.FC = () => {
         })}
 
         {visibleApprovals.length === 0 && (
-          <div className="rounded border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
-            No approval requests in this view.
+          <div className="rounded border border-hairline bg-white p-8 text-center text-sm text-muted">
+            Nothing to show here.
           </div>
         )}
       </div>

@@ -165,7 +165,7 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const msg =
         err instanceof ApiError
           ? err.message
-          : 'Unable to reach FinOps AI backend API (http://127.0.0.1:4000).';
+          : 'Can\'t reach the FinOps AI server at http://127.0.0.1:4000.';
       setLoadError(msg);
     } finally {
       if (mountedRef.current) setIsLoading(false);
@@ -191,7 +191,7 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       if (next) {
         setCurrentUserId(next.id);
         showToast(
-          `Switched active operator to ${next.name}`,
+          `Switched to ${next.name}`,
           `${next.title} (${next.canApprove ? 'Approver' : 'Requester / Read-Only'})`,
           'info'
         );
@@ -213,7 +213,7 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const handleApiFailure = useCallback(
     (title: string, err: unknown) => {
-      const message = err instanceof Error ? err.message : 'Unexpected backend error.';
+      const message = err instanceof Error ? err.message : 'Something went wrong on the server.';
       showToast(title, message, 'warning');
     },
     [showToast]
@@ -226,11 +226,11 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         await hydrateFromBackend(false);
         showToast(
           `Approved & ${approval.status.toLowerCase()} ${approval.id}`,
-          approval.executionOutcome || 'Execution and post-verification complete.',
+          approval.executionOutcome || 'The change was made and checked.',
           approval.status === 'VERIFIED' ? 'success' : 'warning'
         );
       } catch (err) {
-        handleApiFailure(`Cannot approve ${approvalId}`, err);
+        handleApiFailure(`Could not approve ${approvalId}`, err);
       }
     },
     [currentUser.id, hydrateFromBackend, showToast, handleApiFailure]
@@ -247,7 +247,7 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           'warning'
         );
       } catch (err) {
-        handleApiFailure(`Cannot reject ${approvalId}`, err);
+        handleApiFailure(`Could not reject ${approvalId}`, err);
       }
     },
     [currentUser.id, hydrateFromBackend, showToast, handleApiFailure]
@@ -260,11 +260,11 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         await hydrateFromBackend(false);
         showToast(
           `Created ${approval.id}`,
-          `Submitted by ${currentUser.name} and queued in Approval Centre.`,
+          `Submitted by ${currentUser.name} and waiting in Approvals.`,
           'info'
         );
       } catch (err) {
-        handleApiFailure(`Failed to submit ${exceptionId}`, err);
+        handleApiFailure(`Could not submit ${exceptionId}`, err);
       }
     },
     [currentUser.id, currentUser.name, hydrateFromBackend, showToast, handleApiFailure]
@@ -276,12 +276,12 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const { exception } = await apiReverifyInvestigation(exceptionId, currentUser.id);
         await hydrateFromBackend(false);
         showToast(
-          'Re-verification complete',
-          `${exception.id} confidence verified at ${exception.agentConfidence}%.`,
+          'Evidence checked again',
+          `${exception.id} confidence is now ${exception.agentConfidence}%.`,
           'info'
         );
       } catch (err) {
-        handleApiFailure(`Re-verification failed for ${exceptionId}`, err);
+        handleApiFailure(`Could not check the evidence for ${exceptionId}`, err);
       }
     },
     [currentUser.id, hydrateFromBackend, showToast, handleApiFailure]
@@ -291,17 +291,17 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (isReconciling) return;
     setIsReconciling(true);
     setReconcileProgress(25);
-    setReconcileStage('Sending period scope to FinOps Reconciliation Backend…');
+    setReconcileStage('Starting reconciliation…');
 
     try {
       setReconcileProgress(60);
-      setReconcileStage('Executing deterministic 3-way matching & persisting SQLite state…');
+      setReconcileStage('Matching bank, invoice and PO records…');
       const result = await apiStartReconciliation(period, currentUser.id);
       setReconcileProgress(90);
       await hydrateFromBackend(false);
       setReconcileProgress(100);
       showToast(
-        `Reconciliation Run ${result.run.id} Complete`,
+        `Reconciliation run ${result.run.id} finished`,
         `${result.run.matchedCount}/${result.run.recordsProcessed} records matched · ${result.summary.openExceptionsCount} open exceptions.`,
         result.summary.openExceptionsCount > 0 ? 'info' : 'success'
       );
@@ -321,12 +321,12 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         await apiUpdateSettings({ ...next, updatedByUserId: currentUser.id });
         await hydrateFromBackend(false);
         showToast(
-          'Policy settings saved',
-          'Persisted matching thresholds and guardrails to database.',
+          'Settings saved',
+          'Your matching and approval limits are saved.',
           'success'
         );
       } catch (err) {
-        handleApiFailure('Failed to save settings', err);
+        handleApiFailure('Could not save settings', err);
       }
     },
     [currentUser.id, hydrateFromBackend, showToast, handleApiFailure]

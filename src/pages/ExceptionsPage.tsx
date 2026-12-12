@@ -3,7 +3,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { useFinOps } from '../store/finopsStore';
 import { ExceptionSeverity, ExceptionStatus } from '../types/finops';
 import { cn, formatDateTime, formatINR } from '../utils/format';
-import { SearchInput, SortDirection, SortableHeader } from '../components/ui/DataTableControls';
+import { SearchInput, SortDirection, SortableHeader, usePagination } from '../components/ui/DataTableControls';
 import {
   ExceptionSeverityBadge,
   ExceptionStatusBadge,
@@ -50,8 +50,9 @@ export const ExceptionsPage: React.FC = () => {
       });
   }, [exceptions, period, statusFilter, severityFilter, search, sortField, sortDir]);
 
+  const exceptionPage = usePagination(filtered, [search, statusFilter, severityFilter, sortField, sortDir, period].join());
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <SearchInput
@@ -65,12 +66,12 @@ export const ExceptionsPage: React.FC = () => {
             aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'all' | ExceptionStatus)}
-            className="h-8 rounded border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:border-blue-600 focus:outline-none"
+            className="h-8 rounded-xs border border-hairline bg-white px-2.5 text-sm text-soft focus:border-action/30 focus:outline-none"
           >
-            <option value="all">All Statuses</option>
-            <option value="open">Open Exception</option>
+            <option value="all">All statuses</option>
+            <option value="open">Open</option>
             <option value="investigating">Investigating</option>
-            <option value="pending_approval">Pending Approval</option>
+            <option value="pending_approval">Waiting for approval</option>
             <option value="resolved">Verified & Resolved</option>
             <option value="rejected">Rejected</option>
           </select>
@@ -79,9 +80,9 @@ export const ExceptionsPage: React.FC = () => {
             aria-label="Filter by severity"
             value={severityFilter}
             onChange={(e) => setSeverityFilter(e.target.value as 'all' | ExceptionSeverity)}
-            className="h-8 rounded border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:border-blue-600 focus:outline-none"
+            className="h-8 rounded-xs border border-hairline bg-white px-2.5 text-sm text-soft focus:border-action/30 focus:outline-none"
           >
-            <option value="all">All Severities</option>
+            <option value="all">All severities</option>
             <option value="critical">Critical</option>
             <option value="high">High</option>
             <option value="medium">Medium</option>
@@ -89,18 +90,18 @@ export const ExceptionsPage: React.FC = () => {
           </select>
         </div>
 
-        <div className="text-xs text-slate-500">
-          Showing <span className="font-mono font-semibold text-slate-800">{filtered.length}</span>{' '}
+        <div className="text-sm text-muted">
+          Showing <span className="font-mono font-medium text-ink">{filtered.length}</span>{' '}
           exceptions
         </div>
       </div>
 
-      <div className="overflow-hidden rounded border border-slate-200 bg-white">
+      <div className="border-t border-ink">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 bg-slate-50">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-hairline">
               <tr>
-                <th className="px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th className="px-4 py-2.5 text-xs font-medium text-muted">
                   Exception ID
                 </th>
                 <th className="px-4 py-2.5">
@@ -112,7 +113,7 @@ export const ExceptionsPage: React.FC = () => {
                     onSort={handleSort}
                   />
                 </th>
-                <th className="px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th className="px-4 py-2.5 text-xs font-medium text-muted">
                   Category
                 </th>
                 <th className="px-4 py-2.5">Severity</th>
@@ -136,53 +137,53 @@ export const ExceptionsPage: React.FC = () => {
                     align="right"
                   />
                 </th>
-                <th className="px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th className="px-4 py-2.5 text-xs font-medium text-muted">
                   Status
                 </th>
-                <th className="px-4 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th className="px-4 py-2.5 text-right text-xs font-medium text-muted">
                   Investigate
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filtered.map((exc) => (
+            <tbody className="divide-y divide-line">
+              {exceptionPage.pageRows.map((exc) => (
                 <tr
                   key={exc.id}
                   onClick={() => navigate('investigations', { exceptionId: exc.id })}
-                  className="cursor-pointer hover:bg-slate-50/90 transition-colors"
+                  className="cursor-pointer hover:bg-stone/40 transition-colors"
                 >
                   <td className="px-4 py-3">
-                    <div className="font-mono font-semibold text-blue-700">{exc.id}</div>
-                    <div className="font-mono text-[10px] text-slate-400">
+                    <div className="font-mono font-medium text-action">{exc.id}</div>
+                    <div className="font-mono text-xs text-muted">
                       {formatDateTime(exc.detectedAt)}
                     </div>
                   </td>
                   <td className="px-4 py-3">
-                    <div className="font-medium text-slate-900">{exc.supplierName}</div>
-                    <div className="mt-0.5 text-[11px] text-slate-500 truncate max-w-[260px]">
+                    <div className="font-medium text-ink">{exc.supplierName}</div>
+                    <div className="mt-0.5 text-xs text-muted truncate max-w-[260px]">
                       {exc.title}
                     </div>
                   </td>
                   <td className="px-4 py-3">
-                    <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                    <span className="rounded-full border border-coral px-2.5 py-0.5 text-xs text-ink">
                       {exc.category}
                     </span>
                   </td>
                   <td className="px-4 py-3">
                     <ExceptionSeverityBadge severity={exc.severity} />
                   </td>
-                  <td className="px-4 py-3 text-right font-mono font-semibold text-slate-900 tabular-nums">
+                  <td className="px-4 py-3 text-right font-mono font-medium text-ink tabular-nums">
                     {formatINR(exc.discrepancyAmount)}
                   </td>
                   <td className="px-4 py-3 text-right font-mono tabular-nums">
                     <span
                       className={cn(
-                        'font-semibold',
+                        'font-medium',
                         exc.agentConfidence >= 95
-                          ? 'text-emerald-700'
+                          ? 'text-good'
                           : exc.agentConfidence >= 90
-                          ? 'text-blue-700'
-                          : 'text-amber-700'
+                          ? 'text-action'
+                          : 'text-warn'
                       )}
                     >
                       {exc.agentConfidence}%
@@ -198,9 +199,9 @@ export const ExceptionsPage: React.FC = () => {
                         e.stopPropagation();
                         navigate('investigations', { exceptionId: exc.id });
                       }}
-                      className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                      className="inline-flex items-center gap-1 rounded-full border border-hairline bg-white px-2.5 py-1 text-xs font-medium text-soft hover:bg-stone/40"
                     >
-                      <span>Open Dossier</span>
+                      <span>View</span>
                       <ArrowUpRight className="h-3 w-3" />
                     </button>
                   </td>
@@ -209,6 +210,7 @@ export const ExceptionsPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        {exceptionPage.pager}
       </div>
     </div>
   );

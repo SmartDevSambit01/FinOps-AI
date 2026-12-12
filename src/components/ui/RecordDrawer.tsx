@@ -34,23 +34,23 @@ export const RecordDrawer: React.FC<RecordDrawerProps> = ({ inspected, onClose }
     : undefined;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/30">
-      <div className="flex h-full w-full max-w-lg flex-col border-l border-slate-200 bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
+    <div className="fixed inset-0 z-50 !mt-0 flex justify-end bg-primary/30">
+      <div className="flex h-full w-full max-w-lg flex-col border-l border-hairline bg-white ">
+        <div className="flex items-center justify-between border-b border-hairline px-5 py-3.5">
           <div className="flex items-center gap-2">
-            {inspected.kind === 'bank' && <Landmark className="h-4 w-4 text-blue-700" />}
-            {inspected.kind === 'invoice' && <FileText className="h-4 w-4 text-blue-700" />}
-            {inspected.kind === 'po' && <ShoppingCart className="h-4 w-4 text-blue-700" />}
-            <h3 className="text-sm font-semibold text-slate-900">
-              {inspected.kind === 'bank' && `Bank Transaction ${inspected.record.id}`}
-              {inspected.kind === 'invoice' && `Supplier Invoice ${inspected.record.invoiceNumber}`}
-              {inspected.kind === 'po' && `Purchase Order ${inspected.record.poNumber}`}
+            {inspected.kind === 'bank' && <Landmark className="h-4 w-4 text-action" />}
+            {inspected.kind === 'invoice' && <FileText className="h-4 w-4 text-action" />}
+            {inspected.kind === 'po' && <ShoppingCart className="h-4 w-4 text-action" />}
+            <h3 className="text-sm font-medium text-ink">
+              {inspected.kind === 'bank' && `Bank transaction ${inspected.record.id}`}
+              {inspected.kind === 'invoice' && `Supplier invoice ${inspected.record.invoiceNumber}`}
+              {inspected.kind === 'po' && `Purchase order ${inspected.record.poNumber}`}
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded p-1 text-muted hover:bg-stone hover:text-soft"
             aria-label="Close record inspector"
           >
             <X className="h-4 w-4" />
@@ -60,58 +60,58 @@ export const RecordDrawer: React.FC<RecordDrawerProps> = ({ inspected, onClose }
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           {inspected.kind === 'bank' && (
             <>
-              <div className="flex items-center justify-between rounded border border-slate-200 bg-slate-50 p-3.5">
+              <div className="flex items-center justify-between rounded border border-hairline bg-stone/40 p-3.5">
                 <div>
-                  <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
-                    Settlement Amount
+                  <div className="text-xs font-medium text-muted">
+                    Amount paid
                   </div>
-                  <div className="mt-0.5 font-mono text-lg font-semibold text-slate-900 tabular-nums">
+                  <div className="mt-0.5 font-mono text-lg font-medium text-ink tabular-nums">
                     {formatINR(inspected.record.amount)}
                   </div>
                 </div>
                 <MatchStatusBadge status={inspected.record.status} />
               </div>
 
-              <dl className="grid grid-cols-2 gap-3 text-xs">
-                <div className="rounded border border-slate-200 p-2.5">
-                  <dt className="text-slate-500">UTR Reference</dt>
-                  <dd className="mt-0.5 font-mono font-medium text-slate-900 break-all">
+              <dl className="grid grid-cols-2 gap-3 text-sm">
+                <div className="rounded border border-hairline p-2.5">
+                  <dt className="text-muted">UTR reference</dt>
+                  <dd className="mt-0.5 font-mono font-medium text-ink break-all">
                     {inspected.record.utr}
                   </dd>
                 </div>
-                <div className="rounded border border-slate-200 p-2.5">
-                  <dt className="text-slate-500">Channel & Account</dt>
-                  <dd className="mt-0.5 font-medium text-slate-900">
+                <div className="rounded border border-hairline p-2.5">
+                  <dt className="text-muted">Channel and account</dt>
+                  <dd className="mt-0.5 font-medium text-ink">
                     {inspected.record.channel} · {inspected.record.bankAccount}
                   </dd>
                 </div>
-                <div className="rounded border border-slate-200 p-2.5">
-                  <dt className="text-slate-500">Counterparty</dt>
-                  <dd className="mt-0.5 font-medium text-slate-900">
+                <div className="rounded border border-hairline p-2.5">
+                  <dt className="text-muted">Counterparty</dt>
+                  <dd className="mt-0.5 font-medium text-ink">
                     {inspected.record.supplierName}
                   </dd>
                 </div>
-                <div className="rounded border border-slate-200 p-2.5">
-                  <dt className="text-slate-500">Transaction Date</dt>
-                  <dd className="mt-0.5 font-medium text-slate-900">
+                <div className="rounded border border-hairline p-2.5">
+                  <dt className="text-muted">Transaction date</dt>
+                  <dd className="mt-0.5 font-medium text-ink">
                     {formatDateShort(inspected.record.date)}
                   </dd>
                 </div>
               </dl>
 
-              <div className="rounded border border-slate-200 p-3 text-xs">
-                <div className="font-medium text-slate-700">Bank Statement Narration</div>
-                <div className="mt-1 font-mono text-[11px] text-slate-600">
+              <div className="rounded border border-hairline p-3 text-sm">
+                <div className="font-medium text-soft">Bank statement narration</div>
+                <div className="mt-1 font-mono text-xs text-soft">
                   {inspected.record.narration}
                 </div>
               </div>
 
               <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
-                  Linked Supplier Invoices ({inspected.record.linkedInvoiceIds.length})
+                <h4 className="text-sm font-medium text-muted mb-2">
+                  Linked supplier invoices ({inspected.record.linkedInvoiceIds.length})
                 </h4>
                 {inspected.record.linkedInvoiceIds.length === 0 ? (
-                  <p className="text-xs text-slate-500 border border-dashed border-slate-200 rounded p-3">
+                  <p className="text-sm text-muted border border-dashed border-hairline rounded p-3">
                     No supplier invoice linked to this bank debit.
                   </p>
                 ) : (
@@ -122,7 +122,7 @@ export const RecordDrawer: React.FC<RecordDrawerProps> = ({ inspected, onClose }
                         return (
                           <div
                             key={invId}
-                            className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 font-mono"
+                            className="rounded border border-warn/25 bg-warn/5 px-3 py-2 text-sm text-warn font-mono"
                           >
                             Missing invoice record reference: {invId}
                           </div>
@@ -131,18 +131,18 @@ export const RecordDrawer: React.FC<RecordDrawerProps> = ({ inspected, onClose }
                       return (
                         <div
                           key={inv.id}
-                          className="flex items-center justify-between rounded border border-slate-200 px-3 py-2 text-xs"
+                          className="flex items-center justify-between rounded border border-hairline px-3 py-2 text-sm"
                         >
                           <div>
-                            <div className="font-mono font-medium text-slate-900">
+                            <div className="font-mono font-medium text-ink">
                               {inv.invoiceNumber}
                             </div>
-                            <div className="text-slate-500">
-                              PO: {inv.poNumber || '—'} · GSTIN {inv.supplierGstin}
+                            <div className="text-muted">
+                              PO: {inv.poNumber || '-'} · GSTIN {inv.supplierGstin}
                             </div>
                           </div>
                           <div className="text-right">
-                            <div className="font-mono font-medium text-slate-900 tabular-nums">
+                            <div className="font-mono font-medium text-ink tabular-nums">
                               {formatINR(inv.totalAmount)}
                             </div>
                             <MatchStatusBadge status={inv.status} />
@@ -158,64 +158,64 @@ export const RecordDrawer: React.FC<RecordDrawerProps> = ({ inspected, onClose }
 
           {inspected.kind === 'invoice' && (
             <>
-              <div className="flex items-center justify-between rounded border border-slate-200 bg-slate-50 p-3.5">
+              <div className="flex items-center justify-between rounded border border-hairline bg-stone/40 p-3.5">
                 <div>
-                  <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
-                    Invoice Gross Total
+                  <div className="text-xs font-medium text-muted">
+                    Invoice total
                   </div>
-                  <div className="mt-0.5 font-mono text-lg font-semibold text-slate-900 tabular-nums">
+                  <div className="mt-0.5 font-mono text-lg font-medium text-ink tabular-nums">
                     {formatINR(inspected.record.totalAmount)}
                   </div>
                 </div>
                 <MatchStatusBadge status={inspected.record.status} />
               </div>
 
-              <dl className="grid grid-cols-2 gap-3 text-xs">
-                <div className="rounded border border-slate-200 p-2.5">
-                  <dt className="text-slate-500">Supplier Name</dt>
-                  <dd className="mt-0.5 font-medium text-slate-900">
+              <dl className="grid grid-cols-2 gap-3 text-sm">
+                <div className="rounded border border-hairline p-2.5">
+                  <dt className="text-muted">Supplier name</dt>
+                  <dd className="mt-0.5 font-medium text-ink">
                     {inspected.record.supplierName}
                   </dd>
                 </div>
-                <div className="rounded border border-slate-200 p-2.5">
-                  <dt className="text-slate-500">Supplier GSTIN</dt>
-                  <dd className="mt-0.5 font-mono font-medium text-slate-900">
+                <div className="rounded border border-hairline p-2.5">
+                  <dt className="text-muted">Supplier GSTIN</dt>
+                  <dd className="mt-0.5 font-mono font-medium text-ink">
                     {inspected.record.supplierGstin}
                   </dd>
                 </div>
-                <div className="rounded border border-slate-200 p-2.5">
-                  <dt className="text-slate-500">Taxable Base / GST</dt>
-                  <dd className="mt-0.5 font-mono font-medium text-slate-900 tabular-nums">
+                <div className="rounded border border-hairline p-2.5">
+                  <dt className="text-muted">Taxable value / GST</dt>
+                  <dd className="mt-0.5 font-mono font-medium text-ink tabular-nums">
                     {formatINR(inspected.record.baseAmount)} + {formatINR(inspected.record.gstAmount)}
                   </dd>
                 </div>
-                <div className="rounded border border-slate-200 p-2.5">
-                  <dt className="text-slate-500">TDS Applicable / HSN</dt>
-                  <dd className="mt-0.5 font-mono font-medium text-slate-900">
+                <div className="rounded border border-hairline p-2.5">
+                  <dt className="text-muted">TDS due / HSN</dt>
+                  <dd className="mt-0.5 font-mono font-medium text-ink">
                     {formatINR(inspected.record.tdsApplicable)} · HSN {inspected.record.hsnSac}
                   </dd>
                 </div>
-                <div className="rounded border border-slate-200 p-2.5">
-                  <dt className="text-slate-500">Linked PO</dt>
-                  <dd className="mt-0.5 font-mono font-medium text-slate-900">
-                    {inspected.record.poNumber || '—'}
+                <div className="rounded border border-hairline p-2.5">
+                  <dt className="text-muted">Linked PO</dt>
+                  <dd className="mt-0.5 font-mono font-medium text-ink">
+                    {inspected.record.poNumber || '-'}
                   </dd>
                 </div>
-                <div className="rounded border border-slate-200 p-2.5">
-                  <dt className="text-slate-500">Invoice / Due Date</dt>
-                  <dd className="mt-0.5 font-medium text-slate-900">
-                    {formatDateShort(inspected.record.date)} → {formatDateShort(inspected.record.dueDate)}
+                <div className="rounded border border-hairline p-2.5">
+                  <dt className="text-muted">Invoice and due date</dt>
+                  <dd className="mt-0.5 font-medium text-ink">
+                    {formatDateShort(inspected.record.date)} to {formatDateShort(inspected.record.dueDate)}
                   </dd>
                 </div>
               </dl>
 
               <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
-                  Linked Bank Settlements ({inspected.record.linkedBankTxnIds.length})
+                <h4 className="text-sm font-medium text-muted mb-2">
+                  Linked bank payments ({inspected.record.linkedBankTxnIds.length})
                 </h4>
                 {inspected.record.linkedBankTxnIds.length === 0 ? (
-                  <p className="text-xs text-slate-500 border border-dashed border-slate-200 rounded p-3">
-                    No bank remittance recorded yet.
+                  <p className="text-sm text-muted border border-dashed border-hairline rounded p-3">
+                    No bank payment recorded yet.
                   </p>
                 ) : (
                   <div className="space-y-2">
@@ -225,7 +225,7 @@ export const RecordDrawer: React.FC<RecordDrawerProps> = ({ inspected, onClose }
                         return (
                           <div
                             key={txnId}
-                            className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 font-mono"
+                            className="rounded border border-warn/25 bg-warn/5 px-3 py-2 text-sm text-warn font-mono"
                           >
                             Missing bank transaction reference: {txnId}
                           </div>
@@ -234,15 +234,15 @@ export const RecordDrawer: React.FC<RecordDrawerProps> = ({ inspected, onClose }
                       return (
                         <div
                           key={txn.id}
-                          className="flex items-center justify-between rounded border border-slate-200 px-3 py-2 text-xs"
+                          className="flex items-center justify-between rounded border border-hairline px-3 py-2 text-sm"
                         >
                           <div>
-                            <div className="font-mono font-medium text-slate-900">{txn.utr}</div>
-                            <div className="text-slate-500">
+                            <div className="font-mono font-medium text-ink">{txn.utr}</div>
+                            <div className="text-muted">
                               {txn.channel} · {formatDateShort(txn.date)}
                             </div>
                           </div>
-                          <div className="font-mono font-medium text-slate-900 tabular-nums">
+                          <div className="font-mono font-medium text-ink tabular-nums">
                             {formatINR(txn.amount)}
                           </div>
                         </div>
@@ -256,50 +256,50 @@ export const RecordDrawer: React.FC<RecordDrawerProps> = ({ inspected, onClose }
 
           {inspected.kind === 'po' && (
             <>
-              <div className="flex items-center justify-between rounded border border-slate-200 bg-slate-50 p-3.5">
+              <div className="flex items-center justify-between rounded border border-hairline bg-stone/40 p-3.5">
                 <div>
-                  <div className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
-                    Contracted PO Value
+                  <div className="text-xs font-medium text-muted">
+                    PO value
                   </div>
-                  <div className="mt-0.5 font-mono text-lg font-semibold text-slate-900 tabular-nums">
+                  <div className="mt-0.5 font-mono text-lg font-medium text-ink tabular-nums">
                     {formatINR(inspected.record.totalAmount)}
                   </div>
                 </div>
                 <MatchStatusBadge status={inspected.record.status} />
               </div>
 
-              <dl className="grid grid-cols-2 gap-3 text-xs">
-                <div className="rounded border border-slate-200 p-2.5">
-                  <dt className="text-slate-500">Supplier</dt>
-                  <dd className="mt-0.5 font-medium text-slate-900">
+              <dl className="grid grid-cols-2 gap-3 text-sm">
+                <div className="rounded border border-hairline p-2.5">
+                  <dt className="text-muted">Supplier</dt>
+                  <dd className="mt-0.5 font-medium text-ink">
                     {inspected.record.supplierName}
                   </dd>
                 </div>
-                <div className="rounded border border-slate-200 p-2.5">
-                  <dt className="text-slate-500">Category</dt>
-                  <dd className="mt-0.5 font-medium text-slate-900">{inspected.record.category}</dd>
+                <div className="rounded border border-hairline p-2.5">
+                  <dt className="text-muted">Category</dt>
+                  <dd className="mt-0.5 font-medium text-ink">{inspected.record.category}</dd>
                 </div>
-                <div className="rounded border border-slate-200 p-2.5">
-                  <dt className="text-slate-500">Ordered vs GRN Received</dt>
-                  <dd className="mt-0.5 font-mono font-medium text-slate-900">
+                <div className="rounded border border-hairline p-2.5">
+                  <dt className="text-muted">Ordered and received</dt>
+                  <dd className="mt-0.5 font-mono font-medium text-ink">
                     {inspected.record.orderedQty} ordered / {inspected.record.receivedQty} received
                   </dd>
                 </div>
-                <div className="rounded border border-slate-200 p-2.5">
-                  <dt className="text-slate-500">Unit Rate / GRN Ref</dt>
-                  <dd className="mt-0.5 font-mono font-medium text-slate-900">
+                <div className="rounded border border-hairline p-2.5">
+                  <dt className="text-muted">Unit rate / GRN ref</dt>
+                  <dd className="mt-0.5 font-mono font-medium text-ink">
                     {formatINR(inspected.record.unitRate)} · {inspected.record.grnNumber}
                   </dd>
                 </div>
               </dl>
 
               <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
-                  Linked Purchase Orders / Invoices
+                <h4 className="text-sm font-medium text-muted mb-2">
+                  Linked invoices
                 </h4>
                 <div className="space-y-2">
                   {inspected.record.linkedInvoiceIds.length === 0 ? (
-                    <p className="text-xs text-slate-500 border border-dashed border-slate-200 rounded p-3">
+                    <p className="text-sm text-muted border border-dashed border-hairline rounded p-3">
                       No supplier invoices linked to this purchase order.
                     </p>
                   ) : (
@@ -309,7 +309,7 @@ export const RecordDrawer: React.FC<RecordDrawerProps> = ({ inspected, onClose }
                         return (
                           <div
                             key={invId}
-                            className="rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 font-mono"
+                            className="rounded border border-warn/25 bg-warn/5 px-3 py-2 text-sm text-warn font-mono"
                           >
                             Missing invoice record reference: {invId}
                           </div>
@@ -318,15 +318,15 @@ export const RecordDrawer: React.FC<RecordDrawerProps> = ({ inspected, onClose }
                       return (
                         <div
                           key={inv.id}
-                          className="flex items-center justify-between rounded border border-slate-200 px-3 py-2 text-xs"
+                          className="flex items-center justify-between rounded border border-hairline px-3 py-2 text-sm"
                         >
                           <div>
-                            <div className="font-mono font-medium text-slate-900">
+                            <div className="font-mono font-medium text-ink">
                               {inv.invoiceNumber}
                             </div>
-                            <div className="text-slate-500">{formatDateShort(inv.date)}</div>
+                            <div className="text-muted">{formatDateShort(inv.date)}</div>
                           </div>
-                          <div className="font-mono font-medium text-slate-900 tabular-nums">
+                          <div className="font-mono font-medium text-ink tabular-nums">
                             {formatINR(inv.totalAmount)}
                           </div>
                         </div>
@@ -339,26 +339,26 @@ export const RecordDrawer: React.FC<RecordDrawerProps> = ({ inspected, onClose }
           )}
 
           {linkedException && (
-            <div className="rounded border border-amber-200 bg-amber-50/70 p-3.5">
+            <div className="rounded border border-warn/25 bg-warn/5 p-3.5">
               <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-900">
-                  <AlertTriangle className="h-4 w-4 text-amber-700" />
-                  <span>Linked Exception: {linkedException.id}</span>
+                <div className="flex items-center gap-1.5 text-sm font-medium text-warn">
+                  <AlertTriangle className="h-4 w-4 text-warn" />
+                  <span>Linked exception: {linkedException.id}</span>
                 </div>
-                <span className="font-mono text-xs font-semibold text-amber-900 tabular-nums">
+                <span className="font-mono text-sm font-medium text-warn tabular-nums">
                   {formatINR(linkedException.discrepancyAmount)} variance
                 </span>
               </div>
-              <p className="mt-1.5 text-xs text-amber-800">{linkedException.title}</p>
+              <p className="mt-1.5 text-sm text-warn">{linkedException.title}</p>
               <button
                 type="button"
                 onClick={() => {
                   onClose();
                   navigate('investigations', { exceptionId: linkedException.id });
                 }}
-                className="mt-2.5 inline-flex items-center gap-1 rounded border border-amber-300 bg-white px-2.5 py-1 text-xs font-medium text-amber-900 hover:bg-amber-100"
+                className="mt-2.5 inline-flex items-center gap-1 rounded-full border border-warn/25 bg-white px-2.5 py-1 text-sm font-medium text-warn hover:bg-warn/5"
               >
-                <span>Open in Investigation Centre</span>
+                <span>Open investigation</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </button>
             </div>

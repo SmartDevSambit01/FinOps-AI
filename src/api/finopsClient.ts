@@ -36,7 +36,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const payload = await res.json().catch(() => ({}));
   if (!res.ok) {
     const code = payload?.error?.code ?? `HTTP_${res.status}`;
-    const message = payload?.error?.message ?? res.statusText ?? 'Backend request failed.';
+    const message = payload?.error?.message ?? res.statusText ?? 'The request to the server failed.';
     throw new ApiError(res.status, code, message);
   }
   return payload as T;

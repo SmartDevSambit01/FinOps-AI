@@ -1,22 +1,21 @@
 import React, { useMemo } from 'react';
 import {
-  AlertTriangle,
-  ArrowRight,
   CheckCircle2,
   Clock,
   FileWarning,
   ShieldAlert,
-  ShieldCheck,
 } from 'lucide-react';
 import { useFinOps } from '../store/finopsStore';
 import {
-  cn,
+  formatDateShort,
   formatDateTime,
   formatINR,
   formatINRCompact,
   formatNumberIN,
 } from '../utils/format';
 import { AgentStatusBadge, Badge, ExceptionSeverityBadge } from '../components/ui/StatusBadge';
+import { usePagination } from '../components/ui/DataTableControls';
+import { ChartCanvas } from '../components/ui/ChartCanvas';
 
 export const OverviewPage: React.FC = () => {
   const {
@@ -134,218 +133,160 @@ export const OverviewPage: React.FC = () => {
     return Array.from(map.values()).sort((a, b) => b.exposure - a.exposure);
   }, [filteredExceptions]);
 
-  const maxExposure = Math.max(
-    1,
-    ...exceptionDistribution.map((d) => d.exposure)
-  );
+  const allocation = [
+    { label: 'Matched', value: reconciledAmount, share: matchedSharePct, color: '#0b6b47' },
+    { label: 'Partial, pending review', value: partialVolume, share: partialSharePct, color: '#e08a00' },
+    { label: 'Duplicate or unmatched', value: riskVolume, share: riskSharePct, color: '#b30000' },
+  ];
+
+  const runTrend = [...reconRuns]
+    .sort((a, b) => a.completedAt.localeCompare(b.completedAt))
+    .map((r) => ({
+      id: r.id,
+      date: formatDateShort(r.completedAt),
+      rate: r.recordsProcessed ? Math.round((r.matchedCount / r.recordsProcessed) * 100) : 0,
+    }));
 
   const criticalDup = openExceptions.find((e) => e.category === 'Duplicate Invoice');
   const openUnassigned = openExceptions.filter(
     (e) => e.status === 'open' || e.status === 'investigating'
   );
 
+  const runPage = usePagination(reconRuns, '', 5);
+  const priorityPage = usePagination(openExceptions, period, 5);
   return (
-    <div className="space-y-5">
-      {/* KPI Row */}
-      <section aria-label="Key Financial Operations Metrics">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-          <div className="rounded border border-slate-200 bg-white p-4">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              Transactions Processed
-            </div>
-            <div className="mt-1.5 flex items-baseline justify-between">
-              <span className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
-                {formatNumberIN(totalRecords)}
-              </span>
-              <span className="font-mono text-xs text-slate-500 tabular-nums">
-                {formatINRCompact(totalBankVolume)}
-              </span>
-            </div>
-            <div className="mt-2 text-[11px] text-slate-500">
-              {filteredTxns.length} Bank · {filteredInvoices.length} Invoices · {filteredPos.length} POs
-            </div>
-          </div>
+    <div className="space-y-8">
+      {/* Headline band */}
+      <section aria-label="Key financial operations metrics" className="rounded-lg bg-forest p-6 text-white sm:p-8">
+        <div className="font-mono text-sm uppercase tracking-wide text-white/70">Unmatched amount</div>
+        <div className="mt-3 break-words font-display text-5xl leading-none tracking-tight tabular-nums sm:text-6xl">
+          {formatINR(totalUnmatchedAmount, false)}
+        </div>
+        <div className="mt-3 text-base text-white/70">
+          Across {openExceptions.length} open exceptions
+        </div>
 
-          <div className="rounded border border-slate-200 bg-white p-4">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              Successfully Reconciled
+        <div className="mt-6 grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            {
+              label: 'Records processed',
+              value: formatNumberIN(totalRecords),
+              detail: `${filteredTxns.length} bank · ${filteredInvoices.length} invoices · ${filteredPos.length} POs · ${formatINRCompact(totalBankVolume)}`,
+            },
+            {
+              label: 'Reconciled',
+              value: formatNumberIN(matchedRecords),
+              detail: `${reconRatePct}% match · ${formatINR(reconciledAmount, false)} verified`,
+            },
+            {
+              label: 'Open exceptions',
+              value: openExceptions.length,
+              detail: `${openExceptions.filter((e) => e.severity === 'critical' || e.severity === 'high').length} high or critical · ${filteredExceptions.filter((e) => e.status === 'resolved').length} resolved`,
+              page: 'exceptions' as const,
+            },
+            {
+              label: 'Waiting for approval',
+              value: pendingApprovals.length,
+              detail: `${formatINRCompact(pendingApprovalImpact)} waiting for sign-off`,
+              page: 'approvals' as const,
+            },
+          ].map((stat) => (
+            <div key={stat.label} className="border-t border-white/20 py-4">
+              {stat.page ? (
+                <button type="button" onClick={() => navigate(stat.page)} className="block text-sm underline underline-offset-4">
+                  {stat.label}
+                </button>
+              ) : (
+                <div className="text-sm">{stat.label}</div>
+              )}
+              <div className="mt-2 font-display text-4xl tracking-tight tabular-nums">{stat.value}</div>
+              <div className="mt-1 text-xs text-white/70">{stat.detail}</div>
             </div>
-            <div className="mt-1.5 flex items-baseline justify-between">
-              <span className="font-mono text-2xl font-semibold text-emerald-700 tabular-nums">
-                {formatNumberIN(matchedRecords)}
-              </span>
-              <Badge variant="green">{reconRatePct}% Match</Badge>
-            </div>
-            <div className="mt-2 font-mono text-[11px] text-slate-500 tabular-nums">
-              {formatINR(reconciledAmount, false)} verified
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => navigate('exceptions')}
-            className="rounded border border-slate-200 bg-white p-4 text-left hover:border-slate-300 transition-colors"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Open Exceptions
-              </span>
-              <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
-            </div>
-            <div className="mt-1.5 flex items-baseline justify-between">
-              <span className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
-                {openExceptions.length}
-              </span>
-              <span className="text-[11px] font-medium text-red-700">
-                {openExceptions.filter((e) => e.severity === 'critical' || e.severity === 'high').length}{' '}
-                High/Critical
-              </span>
-            </div>
-            <div className="mt-2 text-[11px] text-slate-500">
-              {filteredExceptions.filter((e) => e.status === 'resolved').length} resolved this period
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate('approvals')}
-            className="rounded border border-slate-200 bg-white p-4 text-left hover:border-slate-300 transition-colors"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Pending Approvals
-              </span>
-              <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
-            </div>
-            <div className="mt-1.5 flex items-baseline justify-between">
-              <span className="font-mono text-2xl font-semibold text-amber-700 tabular-nums">
-                {pendingApprovals.length}
-              </span>
-              <span className="font-mono text-xs text-slate-600 tabular-nums">
-                {formatINRCompact(pendingApprovalImpact)}
-              </span>
-            </div>
-            <div className="mt-2 text-[11px] text-slate-500">
-              Awaiting Finance Manager sign-off
-            </div>
-          </button>
-
-          <div className="rounded border border-slate-200 bg-white p-4">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              Total Unmatched Exposure
-            </div>
-            <div className="mt-1.5 flex items-baseline justify-between">
-              <span className="font-mono text-xl font-semibold text-red-700 tabular-nums">
-                {formatINR(totalUnmatchedAmount, false)}
-              </span>
-            </div>
-            <div className="mt-2 text-[11px] text-slate-500">
-              Across {openExceptions.length} unresolved discrepancies
-            </div>
-          </div>
+          ))}
         </div>
       </section>
 
       {/* Reconciliation Progress + Important Alerts */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-10 xl:grid-cols-3">
         {/* Reconciliation Progress */}
-        <div className="rounded border border-slate-200 bg-white p-4 lg:col-span-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div className="border-t border-ink pt-4 xl:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">
-                Reconciliation Progress & Cash Allocation
+              <h2 className="text-lg font-medium text-ink">
+                Reconciliation progress
               </h2>
-              <p className="text-xs text-slate-500">
-                Three-way bank settlement coverage by INR value ({formatINR(totalBankVolume, false)}{' '}
-                total bank debits)
+              <p className="text-sm text-muted">
+                How much of the {formatINR(totalBankVolume, false)} in bank debits is matched
               </p>
             </div>
             <button
               type="button"
               onClick={() => navigate('reconciliation')}
-              className="text-xs font-medium text-blue-700 hover:text-blue-800"
+              className="text-sm font-medium text-action hover:text-action"
             >
-              Open Workspace →
+              Open reconciliation
             </button>
           </div>
 
-          {/* Stacked Bar */}
-          <div className="mt-4">
-            <div className="flex h-3 w-full overflow-hidden rounded bg-slate-100 border border-slate-200">
-              <div
-                className="bg-emerald-600 transition-all duration-300"
-                style={{ width: `${matchedSharePct}%` }}
-                title={`Verified Matched: ${formatINR(reconciledAmount)}`}
-              />
-              <div
-                className="bg-amber-500 transition-all duration-300"
-                style={{ width: `${partialSharePct}%` }}
-                title={`Partial Match / Pending Adjustment: ${formatINR(partialVolume)}`}
-              />
-              <div
-                className="bg-red-600 transition-all duration-300"
-                style={{ width: `${riskSharePct}%` }}
-                title={`Duplicate / Unmatched Hold: ${formatINR(riskVolume)}`}
-              />
-            </div>
-
-            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
-              <div className="rounded border border-slate-200 bg-slate-50/70 p-2.5">
-                <div className="flex items-center gap-1.5 text-slate-600">
-                  <span className="h-2 w-2 rounded-sm bg-emerald-600" />
-                  <span>Verified & Matched</span>
-                </div>
-                <div className="mt-1 font-mono text-sm font-semibold text-slate-900 tabular-nums">
-                  {formatINR(reconciledAmount, false)}
-                </div>
-                <div className="text-[11px] text-slate-500 tabular-nums">
-                  {matchedSharePct.toFixed(1)}% of bank volume
-                </div>
-              </div>
-
-              <div className="rounded border border-slate-200 bg-slate-50/70 p-2.5">
-                <div className="flex items-center gap-1.5 text-slate-600">
-                  <span className="h-2 w-2 rounded-sm bg-amber-500" />
-                  <span>Partial / Pending Review</span>
-                </div>
-                <div className="mt-1 font-mono text-sm font-semibold text-slate-900 tabular-nums">
-                  {formatINR(partialVolume, false)}
-                </div>
-                <div className="text-[11px] text-slate-500 tabular-nums">
-                  {partialSharePct.toFixed(1)}% (TDS, Split UTR, GRN)
-                </div>
-              </div>
-
-              <div className="rounded border border-slate-200 bg-slate-50/70 p-2.5">
-                <div className="flex items-center gap-1.5 text-slate-600">
-                  <span className="h-2 w-2 rounded-sm bg-red-600" />
-                  <span>Duplicate / Unmatched Risk</span>
-                </div>
-                <div className="mt-1 font-mono text-sm font-semibold text-slate-900 tabular-nums">
-                  {formatINR(riskVolume, false)}
-                </div>
-                <div className="text-[11px] text-slate-500 tabular-nums">
-                  {riskSharePct.toFixed(1)}% blocked or unbilled
-                </div>
-              </div>
-            </div>
+          <div className="mt-6 flex flex-col items-center gap-8 sm:flex-row">
+            <ChartCanvas
+              className="h-52 w-52 shrink-0"
+              label="Bank volume by match state"
+              rows={allocation.map((x) => [x.label, formatINR(x.value, false)])}
+              config={{
+                type: 'doughnut',
+                data: {
+                  labels: allocation.map((x) => x.label),
+                  datasets: [
+                    {
+                      data: allocation.map((x) => x.value),
+                      backgroundColor: allocation.map((x) => x.color),
+                      borderColor: '#fff',
+                      borderWidth: 2,
+                    },
+                  ],
+                },
+                options: {
+                  cutout: '72%',
+                  plugins: {
+                    tooltip: {
+                      callbacks: { label: (c: { parsed: number }) => ' ' + formatINR(c.parsed, false) },
+                    },
+                  },
+                },
+              }}
+            />
+            <ul className="w-full flex-1 divide-y divide-line">
+              {allocation.map((x) => (
+                <li key={x.label} className="flex items-center justify-between gap-3 py-3 text-sm">
+                  <span className="flex items-center gap-2">
+                    <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: x.color }} />
+                    {x.label}
+                  </span>
+                  <span className="text-right">
+                    <span className="block font-mono tabular-nums">{formatINR(x.value, false)}</span>
+                    <span className="block text-xs text-muted tabular-nums">{x.share.toFixed(1)}%</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
 
           {/* Ledger Layer Coverage */}
-          <div className="mt-4 pt-3 border-t border-slate-100 grid grid-cols-3 gap-3 text-xs">
+          <div className="mt-4 pt-3 border-t border-line grid grid-cols-3 gap-3 text-sm">
             {[
               {
-                label: 'Bank Statements',
+                label: 'Bank statements',
                 matched: filteredTxns.filter((t) => t.status === 'matched').length,
                 total: filteredTxns.length,
               },
               {
-                label: 'Supplier Invoices',
+                label: 'Supplier invoices',
                 matched: filteredInvoices.filter((i) => i.status === 'matched').length,
                 total: filteredInvoices.length,
               },
               {
-                label: 'Purchase Orders',
+                label: 'Purchase orders',
                 matched: filteredPos.filter((p) => p.status === 'matched').length,
                 total: filteredPos.length,
               },
@@ -353,15 +294,15 @@ export const OverviewPage: React.FC = () => {
               const pct = layer.total > 0 ? Math.round((layer.matched / layer.total) * 100) : 0;
               return (
                 <div key={layer.label}>
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="font-medium text-slate-700">{layer.label}</span>
-                    <span className="font-mono text-slate-500 tabular-nums">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-soft">{layer.label}</span>
+                    <span className="font-mono text-muted tabular-nums">
                       {layer.matched}/{layer.total} ({pct}%)
                     </span>
                   </div>
-                  <div className="mt-1.5 h-1.5 w-full rounded bg-slate-100">
+                  <div className="mt-1.5 h-1.5 w-full rounded bg-stone">
                     <div
-                      className="h-full rounded bg-blue-700"
+                      className="h-full rounded bg-primary"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -372,33 +313,32 @@ export const OverviewPage: React.FC = () => {
         </div>
 
         {/* Important Alerts */}
-        <div className="rounded border border-slate-200 bg-white p-4 flex flex-col">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h2 className="text-sm font-semibold text-slate-900">Important Alerts</h2>
+        <div className="border-t border-ink pt-4 flex flex-col">
+          <div className="flex items-center justify-between border-b border-line pb-3">
+            <h2 className="text-lg font-medium text-ink">Needs attention</h2>
             <Badge variant={openExceptions.length > 0 ? 'red' : 'green'}>
-              {openExceptions.length > 0 ? 'Action Required' : 'Clear'}
+              {openExceptions.length > 0 ? 'Action needed' : 'Clear'}
             </Badge>
           </div>
 
           <div className="mt-3 space-y-2.5 flex-1">
             {criticalDup && (
-              <div className="rounded border border-red-200 bg-red-50/70 p-2.5 text-xs">
+              <div className="border-t border-bad pt-3 pb-1 text-sm">
                 <div className="flex items-start gap-2">
-                  <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-red-700" />
+                  <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-bad" />
                   <div>
-                    <div className="font-semibold text-red-900">
-                      Duplicate Payout Risk — {formatINR(criticalDup.discrepancyAmount, false)}
+                    <div className="font-medium text-bad">
+                      Possible duplicate payment: {formatINR(criticalDup.discrepancyAmount, false)}
                     </div>
-                    <p className="mt-0.5 text-[11px] text-red-800">
-                      {criticalDup.invoiceNumber} ({criticalDup.supplierName}) queued in Dec 12
-                      batch despite paid UTR.
+                    <p className="mt-0.5 text-xs text-bad">
+                      {criticalDup.invoiceNumber} ({criticalDup.supplierName}) is in the Dec 12 payment batch, although these goods have already been paid for.
                     </p>
                     <button
                       type="button"
                       onClick={() => navigate('approvals')}
-                      className="mt-1.5 font-semibold text-red-900 underline underline-offset-2"
+                      className="mt-1.5 font-medium text-bad underline underline-offset-2"
                     >
-                      Approve Payment Block →
+                      Approve the payment block
                     </button>
                   </div>
                 </div>
@@ -406,23 +346,22 @@ export const OverviewPage: React.FC = () => {
             )}
 
             {pendingApprovals.length > 0 && (
-              <div className="rounded border border-amber-200 bg-amber-50/70 p-2.5 text-xs">
+              <div className="border-t border-warn pt-3 pb-1 text-sm">
                 <div className="flex items-start gap-2">
-                  <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                  <Clock className="mt-0.5 h-4 w-4 shrink-0 text-warn" />
                   <div>
-                    <div className="font-semibold text-amber-900">
-                      {pendingApprovals.length} Approvals Pending Sign-Off
+                    <div className="font-medium text-warn">
+                      {pendingApprovals.length} approvals waiting
                     </div>
-                    <p className="mt-0.5 text-[11px] text-amber-800">
-                      Combined ledger impact of {formatINR(pendingApprovalImpact, false)} awaiting
-                      Finance Manager authorization.
+                    <p className="mt-0.5 text-xs text-warn">
+                      A Finance Manager needs to sign off {formatINR(pendingApprovalImpact, false)} in ledger changes.
                     </p>
                     <button
                       type="button"
                       onClick={() => navigate('approvals')}
-                      className="mt-1.5 font-semibold text-amber-900 underline underline-offset-2"
+                      className="mt-1.5 font-medium text-warn underline underline-offset-2"
                     >
-                      Review Approval Queue →
+                      Review approvals
                     </button>
                   </div>
                 </div>
@@ -430,24 +369,24 @@ export const OverviewPage: React.FC = () => {
             )}
 
             {openUnassigned.length > 0 && (
-              <div className="rounded border border-slate-200 bg-slate-50 p-2.5 text-xs">
+              <div className="border-t border-hairline pt-3 text-sm">
                 <div className="flex items-start gap-2">
-                  <FileWarning className="mt-0.5 h-4 w-4 shrink-0 text-slate-600" />
+                  <FileWarning className="mt-0.5 h-4 w-4 shrink-0 text-soft" />
                   <div>
-                    <div className="font-semibold text-slate-900">
-                      {openUnassigned.length} Exceptions Awaiting Triage
+                    <div className="font-medium text-ink">
+                      {openUnassigned.length} exceptions to review
                     </div>
-                    <p className="mt-0.5 text-[11px] text-slate-600">
-                      {openUnassigned.map((u) => u.id).join(', ')} ready for resolution submission.
+                    <p className="mt-0.5 text-xs text-soft">
+                      {openUnassigned.map((u) => u.id).join(', ')} can be sent for approval.
                     </p>
                     <button
                       type="button"
                       onClick={() =>
                         navigate('investigations', { exceptionId: openUnassigned[0].id })
                       }
-                      className="mt-1.5 font-semibold text-blue-700 hover:underline"
+                      className="mt-1.5 font-medium text-action hover:underline"
                     >
-                      Inspect in Investigation Centre →
+                      Open investigation
                     </button>
                   </div>
                 </div>
@@ -455,8 +394,8 @@ export const OverviewPage: React.FC = () => {
             )}
 
             {openExceptions.length === 0 && (
-              <div className="rounded border border-emerald-200 bg-emerald-50 p-3 text-xs flex items-center gap-2 text-emerald-900">
-                <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0" />
+              <div className="rounded border border-good/25 bg-good/5 p-3 text-sm flex items-center gap-2 text-good">
+                <CheckCircle2 className="h-4 w-4 text-good shrink-0" />
                 <span>All exceptions for this period have been resolved and verified.</span>
               </div>
             )}
@@ -465,88 +404,143 @@ export const OverviewPage: React.FC = () => {
       </div>
 
       {/* Exception Distribution + Recent Agent Activity */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-10 xl:grid-cols-2">
         {/* Exception Distribution */}
-        <div className="rounded border border-slate-200 bg-white p-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="border-t border-ink pt-4">
+          <div className="flex items-center justify-between border-b border-line pb-3">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">
-                Exception Distribution by Root Cause
+              <h2 className="text-lg font-medium text-ink">
+                Exceptions by cause
               </h2>
-              <p className="text-xs text-slate-500">
-                Variance exposure (₹) and open item counts per category
+              <p className="text-sm text-muted">
+                Amount at stake in each category, open or resolved
               </p>
             </div>
             <button
               type="button"
               onClick={() => navigate('exceptions')}
-              className="text-xs font-medium text-blue-700 hover:text-blue-800"
+              className="text-sm font-medium text-action hover:text-action"
             >
-              All Exceptions →
+              All exceptions
             </button>
           </div>
 
-          <div className="mt-3.5 space-y-3">
-            {exceptionDistribution.map((item) => {
-              const barPct = Math.max(6, Math.round((item.exposure / maxExposure) * 100));
-              return (
-                <div key={item.category} className="text-xs">
-                  <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium text-slate-800">{item.category}</span>
-                      <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-600">
-                        {item.openCount}/{item.count} open
-                      </span>
-                    </div>
-                    <span className="font-mono font-medium text-slate-900 tabular-nums">
-                      {formatINR(item.exposure, false)}
-                    </span>
-                  </div>
-                  <div className="h-2 w-full rounded bg-slate-100">
-                    <div
-                      className={cn(
-                        'h-full rounded transition-all',
-                        item.openCount > 0 ? 'bg-slate-700' : 'bg-emerald-600'
-                      )}
-                      style={{ width: `${barPct}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <ChartCanvas
+            className="mt-4 h-72"
+            label="Amount at stake by cause"
+            rows={exceptionDistribution.map((d) => [
+              d.category,
+              `${formatINR(d.exposure, false)}, ${d.openCount} of ${d.count} open`,
+            ])}
+            config={{
+              type: 'bar',
+              data: {
+                labels: exceptionDistribution.map((d) => d.category),
+                datasets: [
+                  {
+                    label: 'Open',
+                    data: exceptionDistribution.map((d) => (d.openCount ? d.exposure : null)),
+                    backgroundColor: '#ff7759',
+                  },
+                  {
+                    label: 'Resolved',
+                    data: exceptionDistribution.map((d) => (d.openCount ? null : d.exposure)),
+                    backgroundColor: '#1863dc',
+                  },
+                ],
+              },
+              options: {
+                indexAxis: 'y',
+                datasets: { bar: { borderRadius: 4, maxBarThickness: 18, skipNull: true, minBarLength: 4 } },
+                scales: {
+                  x: { ticks: { maxTicksLimit: 5, callback: (v: number) => formatINRCompact(v) }, border: { display: false } },
+                  y: { stacked: true, grid: { display: false } },
+                },
+                plugins: {
+                  legend: { display: true, align: 'end', labels: { boxWidth: 8, boxHeight: 8 } },
+                  tooltip: {
+                    callbacks: {
+                      label: (c: { parsed: { x: number } }) => ' ' + formatINR(c.parsed.x, false),
+                    },
+                  },
+                },
+              },
+            }}
+          />
         </div>
 
+        <div className="border-t border-ink pt-4">
+          <div className="border-b border-line pb-3">
+            <h2 className="text-lg font-medium text-ink">Match rate by run</h2>
+            <p className="text-sm text-muted">Share of records matched in each reconciliation run</p>
+          </div>
+          <ChartCanvas
+            className="mt-4 h-72"
+            label="Match rate by reconciliation run"
+            rows={runTrend.map((r) => [r.id, `${r.rate}% on ${r.date}`])}
+            config={{
+              type: 'line',
+              data: {
+                labels: runTrend.map((r) => r.date),
+                datasets: [
+                  {
+                    label: 'Match rate',
+                    data: runTrend.map((r) => r.rate),
+                    borderColor: '#1863dc',
+                    backgroundColor: '#1863dc',
+                    borderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                  },
+                ],
+              },
+              options: {
+                interaction: { mode: 'index', intersect: false },
+                scales: {
+                  x: { grid: { display: false } },
+                  y: { min: 0, max: 100, ticks: { callback: (v: number) => v + '%' }, border: { display: false } },
+                },
+                plugins: {
+                  tooltip: {
+                    callbacks: { label: (c: { parsed: { y: number } }) => ` ${c.parsed.y}% matched` },
+                  },
+                },
+              },
+            }}
+          />
+        </div>
+      </div>
+
         {/* Recent Agent Activity */}
-        <div className="rounded border border-slate-200 bg-white p-4">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="border-t border-ink pt-4">
+          <div className="flex items-center justify-between border-b border-line pb-3">
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">Recent Agent Activity</h2>
-              <p className="text-xs text-slate-500">
-                Latest tool executions, handoffs, and verifications
+              <h2 className="text-lg font-medium text-ink">Recent agent activity</h2>
+              <p className="text-sm text-muted">
+                The latest steps the agents took
               </p>
             </div>
             <button
               type="button"
               onClick={() => navigate('agent-activity')}
-              className="text-xs font-medium text-blue-700 hover:text-blue-800"
+              className="text-sm font-medium text-action hover:text-action"
             >
-              Full Timeline →
+              Full timeline
             </button>
           </div>
 
-          <div className="mt-2 divide-y divide-slate-100">
+          <div className="mt-2 divide-y divide-line">
             {agentActivity.slice(0, 5).map((ev) => (
               <div key={ev.id} className="py-2.5 flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-slate-800">{ev.agent}</span>
+                    <span className="text-sm font-medium text-ink">{ev.agent}</span>
                     {ev.entityRef && (
-                      <span className="font-mono text-[11px] text-slate-500">{ev.entityRef}</span>
+                      <span className="font-mono text-xs text-muted">{ev.entityRef}</span>
                     )}
                   </div>
-                  <p className="mt-0.5 truncate text-xs text-slate-600">{ev.task}</p>
-                  <div className="mt-0.5 font-mono text-[10px] text-slate-400">
+                  <p className="mt-0.5 truncate text-sm text-soft">{ev.task}</p>
+                  <div className="mt-0.5 font-mono text-xs text-muted">
                     {formatDateTime(ev.timestamp)} · {ev.durationMs}ms
                   </div>
                 </div>
@@ -555,24 +549,23 @@ export const OverviewPage: React.FC = () => {
             ))}
           </div>
         </div>
-      </div>
 
       {/* Recent Reconciliation Runs & Priority Exceptions */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <div className="rounded border border-slate-200 bg-white">
-          <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-            <h2 className="text-sm font-semibold text-slate-900">Recent Reconciliation Runs</h2>
+      <div className="grid grid-cols-1 gap-10 2xl:grid-cols-2">
+        <div className="border-t border-ink">
+          <div className="flex items-center justify-between border-b border-hairline py-3">
+            <h2 className="text-lg font-medium text-ink">Recent reconciliation runs</h2>
             <button
               type="button"
               onClick={() => navigate('reports')}
-              className="text-xs font-medium text-blue-700 hover:text-blue-800"
+              className="text-sm font-medium text-action hover:text-action"
             >
-              View Reports →
+              View reports
             </button>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-hairline text-xs font-medium text-muted">
                 <tr>
                   <th className="px-4 py-2.5">Run ID</th>
                   <th className="px-4 py-2.5">Trigger</th>
@@ -581,32 +574,32 @@ export const OverviewPage: React.FC = () => {
                   <th className="px-4 py-2.5">Outcome</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {reconRuns.slice(0, 5).map((run) => (
-                  <tr key={run.id} className="hover:bg-slate-50/80">
-                    <td className="px-4 py-2.5 font-mono font-medium text-slate-900">
+              <tbody className="divide-y divide-line">
+                {runPage.pageRows.map((run) => (
+                  <tr key={run.id} className="hover:bg-stone/40">
+                    <td className="whitespace-nowrap px-4 py-2.5 font-mono font-medium text-ink">
                       {run.id}
                     </td>
-                    <td className="px-4 py-2.5 text-slate-600">
+                    <td className="px-4 py-2.5 text-soft">
                       <div className="truncate max-w-[180px]">{run.triggeredBy}</div>
-                      <div className="font-mono text-[10px] text-slate-400">
+                      <div className="font-mono text-xs text-muted">
                         {formatDateTime(run.completedAt)}
                       </div>
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-slate-700">
+                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-soft">
                       {run.matchedCount}/{run.recordsProcessed}
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-slate-900">
+                    <td className="px-4 py-2.5 text-right font-mono tabular-nums text-ink">
                       {formatINRCompact(run.totalVolumeInr)}
                     </td>
                     <td className="px-4 py-2.5">
                       {run.status === 'completed' ? (
-                        <Badge variant="green" icon={<ShieldCheck className="h-3 w-3" />}>
-                          Clean Close
+                        <Badge variant="green">
+                          All matched
                         </Badge>
                       ) : (
-                        <Badge variant="amber" icon={<AlertTriangle className="h-3 w-3" />}>
-                          Exceptions Flagged
+                        <Badge variant="amber">
+                          Has exceptions
                         </Badge>
                       )}
                     </td>
@@ -615,22 +608,23 @@ export const OverviewPage: React.FC = () => {
               </tbody>
             </table>
           </div>
+          {runPage.pager}
         </div>
 
-        <div className="rounded border border-slate-200 bg-white">
-          <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-            <h2 className="text-sm font-semibold text-slate-900">Priority Open Exceptions</h2>
+        <div className="border-t border-ink">
+          <div className="flex items-center justify-between border-b border-hairline py-3">
+            <h2 className="text-lg font-medium text-ink">Open exceptions</h2>
             <button
               type="button"
               onClick={() => navigate('investigations')}
-              className="text-xs font-medium text-blue-700 hover:text-blue-800"
+              className="text-sm font-medium text-action hover:text-action"
             >
-              Investigation Centre →
+              Investigations
             </button>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-hairline text-xs font-medium text-muted">
                 <tr>
                   <th className="px-4 py-2.5">Exception</th>
                   <th className="px-4 py-2.5">Supplier</th>
@@ -638,27 +632,27 @@ export const OverviewPage: React.FC = () => {
                   <th className="px-4 py-2.5 text-right">Variance</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {openExceptions.slice(0, 5).map((exc) => (
+              <tbody className="divide-y divide-line">
+                {priorityPage.pageRows.map((exc) => (
                   <tr
                     key={exc.id}
                     onClick={() => navigate('investigations', { exceptionId: exc.id })}
-                    className="cursor-pointer hover:bg-blue-50/40 transition-colors"
+                    className="cursor-pointer hover:bg-wash transition-colors"
                   >
                     <td className="px-4 py-2.5">
-                      <div className="font-mono font-medium text-blue-700">{exc.id}</div>
-                      <div className="text-[11px] text-slate-500">{exc.category}</div>
+                      <div className="font-mono font-medium text-action">{exc.id}</div>
+                      <div className="text-xs text-muted">{exc.category}</div>
                     </td>
-                    <td className="px-4 py-2.5 text-slate-800 font-medium">
+                    <td className="px-4 py-2.5 text-ink font-medium">
                       <div className="truncate max-w-[180px]">{exc.supplierName}</div>
-                      <div className="font-mono text-[10px] text-slate-400">
+                      <div className="font-mono text-xs text-muted">
                         {exc.invoiceNumber || exc.bankTxnIds[0]}
                       </div>
                     </td>
                     <td className="px-4 py-2.5">
                       <ExceptionSeverityBadge severity={exc.severity} />
                     </td>
-                    <td className="px-4 py-2.5 text-right font-mono font-medium text-slate-900 tabular-nums">
+                    <td className="px-4 py-2.5 text-right font-mono font-medium text-ink tabular-nums">
                       {formatINR(exc.discrepancyAmount || exc.actualAmount, false)}
                     </td>
                   </tr>
@@ -666,6 +660,7 @@ export const OverviewPage: React.FC = () => {
               </tbody>
             </table>
           </div>
+          {priorityPage.pager}
         </div>
       </div>
     </div>

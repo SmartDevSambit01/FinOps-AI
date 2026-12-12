@@ -4,7 +4,6 @@ import {
   Download,
   FileText,
   Landmark,
-  Play,
   ShoppingCart,
 } from 'lucide-react';
 import { useFinOps } from '../store/finopsStore';
@@ -15,6 +14,7 @@ import {
   SortDirection,
   SortableHeader,
   downloadCsv,
+  usePagination,
 } from '../components/ui/DataTableControls';
 import { MatchStatusBadge } from '../components/ui/StatusBadge';
 import { InspectedRecord, RecordDrawer } from '../components/ui/RecordDrawer';
@@ -27,8 +27,6 @@ export const ReconciliationPage: React.FC = () => {
     bankTransactions,
     invoices,
     purchaseOrders,
-    startReconciliation,
-    isReconciling,
     navigate,
   } = useFinOps();
 
@@ -198,92 +196,82 @@ export const ReconciliationPage: React.FC = () => {
     }
   };
 
+  const txnPage = usePagination(filteredTxns, [search, statusFilter, sortField, sortDir, period].join());
+  const invoicePage = usePagination(filteredInvoices, [search, statusFilter, sortField, sortDir, period].join());
+  const poPage = usePagination(filteredPos, [search, statusFilter, sortField, sortDir, period].join());
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       {/* Workspace Action & Status Strip */}
-      <div className="flex flex-col gap-3 rounded border border-slate-200 bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 border-t border-ink pt-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('bank')}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-semibold border transition-colors',
+              'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium border transition-colors',
               activeTab === 'bank'
-                ? 'border-blue-700 bg-blue-50 text-blue-800'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                ? 'border-primary bg-wash text-action'
+                : 'border-hairline bg-white text-soft hover:bg-stone/40'
             )}
           >
             <Landmark className="h-3.5 w-3.5" />
-            <span>Bank Transactions</span>
-            <span className="font-mono text-[11px] opacity-80">({periodTxns.length})</span>
+            <span>Bank transactions</span>
+            <span className="font-mono text-xs opacity-80">({periodTxns.length})</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('invoices')}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-semibold border transition-colors',
+              'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium border transition-colors',
               activeTab === 'invoices'
-                ? 'border-blue-700 bg-blue-50 text-blue-800'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                ? 'border-primary bg-wash text-action'
+                : 'border-hairline bg-white text-soft hover:bg-stone/40'
             )}
           >
             <FileText className="h-3.5 w-3.5" />
-            <span>Supplier Invoices</span>
-            <span className="font-mono text-[11px] opacity-80">({periodInvoices.length})</span>
+            <span>Supplier invoices</span>
+            <span className="font-mono text-xs opacity-80">({periodInvoices.length})</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('pos')}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-semibold border transition-colors',
+              'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium border transition-colors',
               activeTab === 'pos'
-                ? 'border-blue-700 bg-blue-50 text-blue-800'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                ? 'border-primary bg-wash text-action'
+                : 'border-hairline bg-white text-soft hover:bg-stone/40'
             )}
           >
             <ShoppingCart className="h-3.5 w-3.5" />
-            <span>Purchase Orders</span>
-            <span className="font-mono text-[11px] opacity-80">({periodPos.length})</span>
+            <span>Purchase orders</span>
+            <span className="font-mono text-xs opacity-80">({periodPos.length})</span>
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <div className="flex items-center gap-1.5 rounded border border-slate-200 bg-slate-50 px-2.5 py-1">
-            <span className="h-2 w-2 rounded-full bg-emerald-600" />
-            <span className="text-slate-600">Matched:</span>
-            <span className="font-mono font-semibold text-slate-900">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <div className="flex items-center gap-1.5 rounded border border-hairline bg-stone/40 px-2.5 py-1">
+            <span className="h-2 w-2 rounded-full bg-good" />
+            <span className="text-soft">Matched:</span>
+            <span className="font-mono font-medium text-ink">
               {activeDatasetCounts.matched}
             </span>
           </div>
-          <div className="flex items-center gap-1.5 rounded border border-slate-200 bg-slate-50 px-2.5 py-1">
-            <span className="h-2 w-2 rounded-full bg-amber-500" />
-            <span className="text-slate-600">Partial:</span>
-            <span className="font-mono font-semibold text-slate-900">
+          <div className="flex items-center gap-1.5 rounded border border-hairline bg-stone/40 px-2.5 py-1">
+            <span className="h-2 w-2 rounded-full bg-warn" />
+            <span className="text-soft">Partial:</span>
+            <span className="font-mono font-medium text-ink">
               {activeDatasetCounts.partial}
             </span>
           </div>
-          <div className="flex items-center gap-1.5 rounded border border-slate-200 bg-slate-50 px-2.5 py-1">
-            <span className="h-2 w-2 rounded-full bg-red-600" />
-            <span className="text-slate-600">Unmatched/Dup:</span>
-            <span className="font-mono font-semibold text-slate-900">
+          <div className="flex items-center gap-1.5 rounded border border-hairline bg-stone/40 px-2.5 py-1">
+            <span className="h-2 w-2 rounded-full bg-bad" />
+            <span className="text-soft">Unmatched or duplicate:</span>
+            <span className="font-mono font-medium text-ink">
               {activeDatasetCounts.unmatched + activeDatasetCounts.duplicate}
             </span>
           </div>
-
-          <button
-            type="button"
-            disabled={isReconciling}
-            onClick={startReconciliation}
-            className={cn(
-              'inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-semibold text-white',
-              isReconciling ? 'bg-blue-400 cursor-not-allowed' : 'bg-blue-700 hover:bg-blue-800'
-            )}
-          >
-            <Play className="h-3 w-3" />
-            <span>{isReconciling ? 'Running…' : 'Start Reconciliation'}</span>
-          </button>
         </div>
       </div>
 
@@ -293,11 +281,11 @@ export const ReconciliationPage: React.FC = () => {
           <SearchInput
             value={search}
             onChange={setSearch}
-            placeholder="Filter by UTR, Invoice ID, PO number, or supplier name…"
+            placeholder="Filter by UTR, invoice, PO or supplier…"
             className="w-full sm:w-80"
           />
 
-          <div className="flex items-center gap-1 rounded border border-slate-200 bg-white p-0.5 text-xs">
+          <div className="flex items-center gap-1 rounded border border-hairline bg-white p-0.5 text-sm">
             {(
               [
                 { id: 'all', label: 'All' },
@@ -312,10 +300,10 @@ export const ReconciliationPage: React.FC = () => {
                 type="button"
                 onClick={() => setStatusFilter(opt.id)}
                 className={cn(
-                  'rounded px-2 py-1 text-[11px] font-medium transition-colors',
+                  'rounded px-2 py-1 text-xs font-medium transition-colors',
                   statusFilter === opt.id
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-600 hover:bg-slate-100'
+                    ? 'bg-primary text-white'
+                    : 'text-soft hover:bg-stone'
                 )}
               >
                 {opt.label}
@@ -327,19 +315,20 @@ export const ReconciliationPage: React.FC = () => {
         <button
           type="button"
           onClick={handleExport}
-          className="inline-flex items-center gap-1.5 rounded border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-1.5 text-sm font-medium text-soft hover:bg-stone/40"
         >
-          <Download className="h-3.5 w-3.5 text-slate-500" />
+          <Download className="h-3.5 w-3.5 text-muted" />
           <span>Export CSV</span>
         </button>
       </div>
 
       {/* Tables */}
-      <div className="overflow-hidden rounded border border-slate-200 bg-white">
+      <div className="border-t border-ink">
         {activeTab === 'bank' && (
+          <>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-hairline">
                 <tr>
                   <th className="px-4 py-2.5">
                     <SortableHeader
@@ -350,24 +339,24 @@ export const ReconciliationPage: React.FC = () => {
                       onSort={handleSort}
                     />
                   </th>
-                  <th className="px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <th className="px-4 py-2.5 text-xs font-medium text-muted">
                     Reference / UTR
                   </th>
                   <th className="px-4 py-2.5">
                     <SortableHeader
-                      label="Supplier / Counterparty"
+                      label="Supplier"
                       field="supplier"
                       currentField={sortField}
                       direction={sortDir}
                       onSort={handleSort}
                     />
                   </th>
-                  <th className="px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    Linked Docs
+                  <th className="px-4 py-2.5 text-xs font-medium text-muted">
+                    Linked documents
                   </th>
                   <th className="px-4 py-2.5 text-right">
                     <SortableHeader
-                      label="Bank Debit"
+                      label="Bank debit"
                       field="amount"
                       currentField={sortField}
                       direction={sortDir}
@@ -387,20 +376,20 @@ export const ReconciliationPage: React.FC = () => {
                   </th>
                   <th className="px-4 py-2.5">
                     <SortableHeader
-                      label="Matching Status"
+                      label="Status"
                       field="status"
                       currentField={sortField}
                       direction={sortDir}
                       onSort={handleSort}
                     />
                   </th>
-                  <th className="px-4 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <th className="px-4 py-2.5 text-right text-xs font-medium text-muted">
                     Action
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredTxns.map((txn) => {
+              <tbody className="divide-y divide-line">
+                {txnPage.pageRows.map((txn) => {
                   const linkedInvs = invoices.filter((i) => txn.linkedInvoiceIds.includes(i.id));
                   const activeLinkedInvs = linkedInvs.filter((i) => i.status !== 'duplicate');
                   const linkedInvSum = activeLinkedInvs.reduce((s, i) => s + i.totalAmount, 0);
@@ -415,39 +404,39 @@ export const ReconciliationPage: React.FC = () => {
                     <tr
                       key={txn.id}
                       onClick={() => setInspected({ kind: 'bank', record: txn })}
-                      className="cursor-pointer hover:bg-slate-50/90 transition-colors"
+                      className="cursor-pointer hover:bg-stone/40 transition-colors"
                     >
-                      <td className="px-4 py-2.5 whitespace-nowrap font-mono text-[11px] text-slate-600">
+                      <td className="px-4 py-2.5 whitespace-nowrap font-mono text-xs text-soft">
                         {formatDateShort(txn.date)}
                       </td>
                       <td className="px-4 py-2.5">
-                        <div className="font-mono font-medium text-slate-900">{txn.utr}</div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="font-mono font-medium text-ink">{txn.utr}</div>
+                        <div className="text-xs text-muted">
                           {txn.id} · {txn.channel} · {txn.bankAccount}
                         </div>
                       </td>
                       <td className="px-4 py-2.5">
-                        <div className="font-medium text-slate-900">{txn.supplierName}</div>
-                        <div className="truncate max-w-[230px] font-mono text-[10px] text-slate-400">
+                        <div className="font-medium text-ink">{txn.supplierName}</div>
+                        <div className="truncate max-w-[230px] font-mono text-xs text-muted">
                           {txn.narration}
                         </div>
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-[11px] text-slate-700">
+                      <td className="px-4 py-2.5 font-mono text-xs text-soft">
                         {linkedInvs.length > 0
                           ? linkedInvs.map((i) => i.invoiceNumber).join(', ')
-                          : '—'}
+                          : '-'}
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono font-medium text-slate-900 tabular-nums">
+                      <td className="px-4 py-2.5 text-right font-mono font-medium text-ink tabular-nums">
                         {formatINR(txn.amount)}
                       </td>
                       <td
                         className={cn(
                           'px-4 py-2.5 text-right font-mono tabular-nums font-medium',
                           diff === 0
-                            ? 'text-slate-400'
+                            ? 'text-muted'
                             : txn.status === 'duplicate'
-                            ? 'text-red-700'
-                            : 'text-amber-700'
+                            ? 'text-bad'
+                            : 'text-warn'
                         )}
                       >
                         {diff === 0 ? '₹0.00' : formatINR(diff)}
@@ -465,7 +454,7 @@ export const ReconciliationPage: React.FC = () => {
                             onClick={() =>
                               navigate('investigations', { exceptionId: txn.exceptionId })
                             }
-                            className="inline-flex items-center gap-1 rounded border border-blue-200 bg-blue-50 px-2 py-1 text-[11px] font-medium text-blue-800 hover:bg-blue-100"
+                            className="inline-flex items-center gap-1 rounded-full border border-action/30 bg-wash px-2 py-1 text-xs font-medium text-action hover:bg-line"
                           >
                             <span>Investigate</span>
                             <ArrowUpRight className="h-3 w-3" />
@@ -474,7 +463,7 @@ export const ReconciliationPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setInspected({ kind: 'bank', record: txn })}
-                            className="text-[11px] font-medium text-slate-600 hover:text-slate-900"
+                            className="text-xs font-medium text-soft hover:text-ink"
                           >
                             Details
                           </button>
@@ -485,7 +474,7 @@ export const ReconciliationPage: React.FC = () => {
                 })}
                 {filteredTxns.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="px-4 py-8 text-center text-xs text-slate-500">
+                    <td colSpan={8} className="px-4 py-8 text-center text-sm text-muted">
                       No bank transactions match your current filter criteria.
                     </td>
                   </tr>
@@ -493,24 +482,27 @@ export const ReconciliationPage: React.FC = () => {
               </tbody>
             </table>
           </div>
+          {txnPage.pager}
+          </>
         )}
 
         {activeTab === 'invoices' && (
+          <>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-hairline">
                 <tr>
                   <th className="px-4 py-2.5">
                     <SortableHeader
-                      label="Invoice Date"
+                      label="Invoice date"
                       field="date"
                       currentField={sortField}
                       direction={sortDir}
                       onSort={handleSort}
                     />
                   </th>
-                  <th className="px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    Invoice & GSTIN
+                  <th className="px-4 py-2.5 text-xs font-medium text-muted">
+                    Invoice and GSTIN
                   </th>
                   <th className="px-4 py-2.5">
                     <SortableHeader
@@ -521,12 +513,12 @@ export const ReconciliationPage: React.FC = () => {
                       onSort={handleSort}
                     />
                   </th>
-                  <th className="px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    PO Ref
+                  <th className="px-4 py-2.5 text-xs font-medium text-muted">
+                    PO ref
                   </th>
                   <th className="px-4 py-2.5 text-right">
                     <SortableHeader
-                      label="Invoice Total"
+                      label="Invoice total"
                       field="amount"
                       currentField={sortField}
                       direction={sortDir}
@@ -534,25 +526,25 @@ export const ReconciliationPage: React.FC = () => {
                       align="right"
                     />
                   </th>
-                  <th className="px-4 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    Bank Paid Variance
+                  <th className="px-4 py-2.5 text-right text-xs font-medium text-muted">
+                    Unpaid difference
                   </th>
                   <th className="px-4 py-2.5">
                     <SortableHeader
-                      label="Matching Status"
+                      label="Status"
                       field="status"
                       currentField={sortField}
                       direction={sortDir}
                       onSort={handleSort}
                     />
                   </th>
-                  <th className="px-4 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <th className="px-4 py-2.5 text-right text-xs font-medium text-muted">
                     Action
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredInvoices.map((inv) => {
+              <tbody className="divide-y divide-line">
+                {invoicePage.pageRows.map((inv) => {
                   const paidSum = bankTransactions
                     .filter((t) => inv.linkedBankTxnIds.includes(t.id))
                     .reduce((s, t) => s + t.amount, 0);
@@ -562,32 +554,32 @@ export const ReconciliationPage: React.FC = () => {
                     <tr
                       key={inv.id}
                       onClick={() => setInspected({ kind: 'invoice', record: inv })}
-                      className="cursor-pointer hover:bg-slate-50/90 transition-colors"
+                      className="cursor-pointer hover:bg-stone/40 transition-colors"
                     >
-                      <td className="px-4 py-2.5 whitespace-nowrap font-mono text-[11px] text-slate-600">
+                      <td className="px-4 py-2.5 whitespace-nowrap font-mono text-xs text-soft">
                         {formatDateShort(inv.date)}
                       </td>
                       <td className="px-4 py-2.5">
-                        <div className="font-mono font-medium text-slate-900">
+                        <div className="font-mono font-medium text-ink">
                           {inv.invoiceNumber}
                         </div>
-                        <div className="font-mono text-[10px] text-slate-400">
+                        <div className="font-mono text-xs text-muted">
                           {inv.supplierGstin} · HSN {inv.hsnSac}
                         </div>
                       </td>
-                      <td className="px-4 py-2.5 font-medium text-slate-900">
+                      <td className="px-4 py-2.5 font-medium text-ink">
                         {inv.supplierName}
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-[11px] text-slate-700">
-                        {inv.poNumber || '—'}
+                      <td className="px-4 py-2.5 font-mono text-xs text-soft">
+                        {inv.poNumber || '-'}
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono font-medium text-slate-900 tabular-nums">
+                      <td className="px-4 py-2.5 text-right font-mono font-medium text-ink tabular-nums">
                         {formatINR(inv.totalAmount)}
                       </td>
                       <td
                         className={cn(
                           'px-4 py-2.5 text-right font-mono tabular-nums font-medium',
-                          diff === 0 ? 'text-slate-400' : 'text-amber-700'
+                          diff === 0 ? 'text-muted' : 'text-warn'
                         )}
                       >
                         {diff === 0 ? '₹0.00' : formatINR(diff)}
@@ -605,7 +597,7 @@ export const ReconciliationPage: React.FC = () => {
                             onClick={() =>
                               navigate('investigations', { exceptionId: inv.exceptionId })
                             }
-                            className="inline-flex items-center gap-1 rounded border border-blue-200 bg-blue-50 px-2 py-1 text-[11px] font-medium text-blue-800 hover:bg-blue-100"
+                            className="inline-flex items-center gap-1 rounded-full border border-action/30 bg-wash px-2 py-1 text-xs font-medium text-action hover:bg-line"
                           >
                             <span>Investigate</span>
                             <ArrowUpRight className="h-3 w-3" />
@@ -614,7 +606,7 @@ export const ReconciliationPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setInspected({ kind: 'invoice', record: inv })}
-                            className="text-[11px] font-medium text-slate-600 hover:text-slate-900"
+                            className="text-xs font-medium text-soft hover:text-ink"
                           >
                             Details
                           </button>
@@ -626,40 +618,43 @@ export const ReconciliationPage: React.FC = () => {
               </tbody>
             </table>
           </div>
+          {invoicePage.pager}
+          </>
         )}
 
         {activeTab === 'pos' && (
+          <>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 bg-slate-50">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-hairline">
                 <tr>
                   <th className="px-4 py-2.5">
                     <SortableHeader
-                      label="PO Date"
+                      label="PO date"
                       field="date"
                       currentField={sortField}
                       direction={sortDir}
                       onSort={handleSort}
                     />
                   </th>
-                  <th className="px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    PO & GRN Ref
+                  <th className="px-4 py-2.5 text-xs font-medium text-muted">
+                    PO and GRN
                   </th>
                   <th className="px-4 py-2.5">
                     <SortableHeader
-                      label="Supplier & Category"
+                      label="Supplier and category"
                       field="supplier"
                       currentField={sortField}
                       direction={sortDir}
                       onSort={handleSort}
                     />
                   </th>
-                  <th className="px-4 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    Qty (Ord / Rec)
+                  <th className="px-4 py-2.5 text-right text-xs font-medium text-muted">
+                    Qty ordered / received
                   </th>
                   <th className="px-4 py-2.5 text-right">
                     <SortableHeader
-                      label="PO Value"
+                      label="PO value"
                       field="amount"
                       currentField={sortField}
                       direction={sortDir}
@@ -667,25 +662,25 @@ export const ReconciliationPage: React.FC = () => {
                       align="right"
                     />
                   </th>
-                  <th className="px-4 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    Billed Variance
+                  <th className="px-4 py-2.5 text-right text-xs font-medium text-muted">
+                    Billed difference
                   </th>
                   <th className="px-4 py-2.5">
                     <SortableHeader
-                      label="Matching Status"
+                      label="Status"
                       field="status"
                       currentField={sortField}
                       direction={sortDir}
                       onSort={handleSort}
                     />
                   </th>
-                  <th className="px-4 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <th className="px-4 py-2.5 text-right text-xs font-medium text-muted">
                     Action
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredPos.map((po) => {
+              <tbody className="divide-y divide-line">
+                {poPage.pageRows.map((po) => {
                   const linkedInvs = invoices.filter((i) => po.linkedInvoiceIds.includes(i.id));
                   const activeLinkedInvs = linkedInvs.filter((i) => i.status !== 'duplicate');
                   const billedSum = activeLinkedInvs.reduce((s, i) => s + i.totalAmount, 0);
@@ -697,35 +692,35 @@ export const ReconciliationPage: React.FC = () => {
                     <tr
                       key={po.id}
                       onClick={() => setInspected({ kind: 'po', record: po })}
-                      className="cursor-pointer hover:bg-slate-50/90 transition-colors"
+                      className="cursor-pointer hover:bg-stone/40 transition-colors"
                     >
-                      <td className="px-4 py-2.5 whitespace-nowrap font-mono text-[11px] text-slate-600">
+                      <td className="px-4 py-2.5 whitespace-nowrap font-mono text-xs text-soft">
                         {formatDateShort(po.date)}
                       </td>
                       <td className="px-4 py-2.5">
-                        <div className="font-mono font-medium text-slate-900">{po.poNumber}</div>
-                        <div className="font-mono text-[10px] text-slate-400">{po.grnNumber}</div>
+                        <div className="font-mono font-medium text-ink">{po.poNumber}</div>
+                        <div className="font-mono text-xs text-muted">{po.grnNumber}</div>
                       </td>
                       <td className="px-4 py-2.5">
-                        <div className="font-medium text-slate-900">{po.supplierName}</div>
-                        <div className="text-[11px] text-slate-500">{po.category}</div>
+                        <div className="font-medium text-ink">{po.supplierName}</div>
+                        <div className="text-xs text-muted">{po.category}</div>
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono tabular-nums text-slate-700">
+                      <td className="px-4 py-2.5 text-right font-mono tabular-nums text-soft">
                         <span
                           className={
-                            po.receivedQty < po.orderedQty ? 'font-semibold text-amber-700' : ''
+                            po.receivedQty < po.orderedQty ? 'font-medium text-warn' : ''
                           }
                         >
                           {po.orderedQty} / {po.receivedQty}
                         </span>
                       </td>
-                      <td className="px-4 py-2.5 text-right font-mono font-medium text-slate-900 tabular-nums">
+                      <td className="px-4 py-2.5 text-right font-mono font-medium text-ink tabular-nums">
                         {formatINR(po.totalAmount)}
                       </td>
                       <td
                         className={cn(
                           'px-4 py-2.5 text-right font-mono tabular-nums font-medium',
-                          Math.abs(diff) < 1 ? 'text-slate-400' : 'text-red-700'
+                          Math.abs(diff) < 1 ? 'text-muted' : 'text-bad'
                         )}
                       >
                         {Math.abs(diff) < 1 ? '₹0.00' : formatINR(diff)}
@@ -743,7 +738,7 @@ export const ReconciliationPage: React.FC = () => {
                             onClick={() =>
                               navigate('investigations', { exceptionId: linkedExcId })
                             }
-                            className="inline-flex items-center gap-1 rounded border border-blue-200 bg-blue-50 px-2 py-1 text-[11px] font-medium text-blue-800 hover:bg-blue-100"
+                            className="inline-flex items-center gap-1 rounded-full border border-action/30 bg-wash px-2 py-1 text-xs font-medium text-action hover:bg-line"
                           >
                             <span>Investigate</span>
                             <ArrowUpRight className="h-3 w-3" />
@@ -752,7 +747,7 @@ export const ReconciliationPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setInspected({ kind: 'po', record: po })}
-                            className="text-[11px] font-medium text-slate-600 hover:text-slate-900"
+                            className="text-xs font-medium text-soft hover:text-ink"
                           >
                             Details
                           </button>
@@ -764,6 +759,8 @@ export const ReconciliationPage: React.FC = () => {
               </tbody>
             </table>
           </div>
+          {poPage.pager}
+          </>
         )}
       </div>
 

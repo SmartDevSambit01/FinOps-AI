@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Search } from 'lucide-react';
 import { cn } from '../../utils/format';
 
@@ -27,19 +27,19 @@ export const SortableHeader: React.FC<SortHeaderProps> = ({
       type="button"
       onClick={() => onSort(field)}
       className={cn(
-        'inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-900 transition-colors',
+        'inline-flex items-center gap-1 text-xs font-medium text-muted hover:text-ink transition-colors',
         align === 'right' && 'flex-row-reverse'
       )}
     >
       <span>{label}</span>
       {isActive ? (
         direction === 'asc' ? (
-          <ArrowUp className="h-3 w-3 text-blue-700" />
+          <ArrowUp className="h-3 w-3 text-action" />
         ) : (
-          <ArrowDown className="h-3 w-3 text-blue-700" />
+          <ArrowDown className="h-3 w-3 text-action" />
         )
       ) : (
-        <ArrowUpDown className="h-3 w-3 text-slate-400" />
+        <ArrowUpDown className="h-3 w-3 text-muted" />
       )}
     </button>
   );
@@ -59,13 +59,13 @@ export const SearchInput: React.FC<SearchInputProps> = ({
   className,
 }) => (
   <div className={cn('relative', className)}>
-    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+    <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
     <input
       type="text"
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className="h-8 w-full rounded border border-slate-200 bg-white pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
+      className="h-8 w-full rounded-xs border border-hairline bg-white pl-8 pr-3 text-sm text-ink placeholder:text-muted focus:border-action/30 focus:outline-none focus:ring-1 focus:ring-action"
     />
   </div>
 );
@@ -90,4 +90,34 @@ export function downloadCsv(filename: string, headers: string[], rows: Array<Arr
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+/** Client-side paging. A change in `resetKey` (filters, sort, period) returns to page 1. */
+export function usePagination<T>(rows: T[], resetKey = '', size = 10) {
+  const [state, setState] = useState({ page: 0, key: resetKey });
+  if (state.key !== resetKey) setState({ page: 0, key: resetKey });
+
+  const last = Math.max(0, Math.ceil(rows.length / size) - 1);
+  const page = state.key === resetKey ? Math.min(state.page, last) : 0;
+  const start = page * size;
+  const button = 'h-10 rounded-full border border-hairline px-4 hover:bg-stone/50 disabled:opacity-40 disabled:hover:bg-transparent';
+
+  return {
+    pageRows: rows.slice(start, start + size),
+    pager: (
+      <nav aria-label="Table pages" className="flex items-center justify-between gap-3 border-t border-line py-3 text-sm">
+        <span aria-live="polite" className="text-muted tabular-nums">
+          {rows.length ? start + 1 : 0} to {Math.min(start + size, rows.length)} of {rows.length}
+        </span>
+        <span className="flex gap-2">
+          <button type="button" className={button} disabled={page === 0} onClick={() => setState({ page: page - 1, key: resetKey })}>
+            Previous
+          </button>
+          <button type="button" className={button} disabled={page === last} onClick={() => setState({ page: page + 1, key: resetKey })}>
+            Next
+          </button>
+        </span>
+      </nav>
+    ),
+  };
 }

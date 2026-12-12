@@ -8,6 +8,7 @@ import {
   SortDirection,
   SortableHeader,
   downloadCsv,
+  usePagination,
 } from '../components/ui/DataTableControls';
 import { Badge, MatchStatusBadge } from '../components/ui/StatusBadge';
 import { InspectedRecord, RecordDrawer } from '../components/ui/RecordDrawer';
@@ -59,7 +60,7 @@ export const TransactionsPage: React.FC = () => {
         key: `inv-${i.id}`,
         type: 'Invoice',
         refId: i.invoiceNumber,
-        secondaryRef: `GSTIN ${i.supplierGstin} · PO ${i.poNumber || '—'}`,
+        secondaryRef: `GSTIN ${i.supplierGstin} · PO ${i.poNumber || '-'}`,
         date: i.date,
         supplier: i.supplierName,
         amount: i.totalAmount,
@@ -131,8 +132,9 @@ export const TransactionsPage: React.FC = () => {
     );
   };
 
+  const ledgerPage = usePagination(filtered, [search, typeFilter, statusFilter, sortField, sortDir, period].join());
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <SearchInput
@@ -145,41 +147,41 @@ export const TransactionsPage: React.FC = () => {
             aria-label="Filter by record type"
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value as 'all' | UnifiedRow['type'])}
-            className="h-8 rounded border border-slate-200 bg-white px-2.5 text-xs text-slate-700"
+            className="h-8 rounded border border-hairline bg-white px-2.5 text-sm text-soft"
           >
-            <option value="all">All Record Types</option>
-            <option value="Bank Txn">Bank Transactions</option>
-            <option value="Invoice">Supplier Invoices</option>
-            <option value="Purchase Order">Purchase Orders</option>
+            <option value="all">All record types</option>
+            <option value="Bank Txn">Bank transactions</option>
+            <option value="Invoice">Supplier invoices</option>
+            <option value="Purchase Order">Purchase orders</option>
           </select>
           <select
             aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'all' | MatchStatus)}
-            className="h-8 rounded border border-slate-200 bg-white px-2.5 text-xs text-slate-700"
+            className="h-8 rounded border border-hairline bg-white px-2.5 text-sm text-soft"
           >
-            <option value="all">All Statuses</option>
+            <option value="all">All statuses</option>
             <option value="matched">Matched</option>
-            <option value="partial">Partial Match</option>
+            <option value="partial">Partial match</option>
             <option value="unmatched">Unmatched</option>
-            <option value="duplicate">Potential Duplicate</option>
+            <option value="duplicate">Possible duplicate</option>
           </select>
         </div>
 
         <button
           type="button"
           onClick={handleExport}
-          className="inline-flex items-center gap-1.5 rounded border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-1.5 text-sm font-medium text-soft hover:bg-stone/40"
         >
-          <Download className="h-3.5 w-3.5 text-slate-500" />
-          <span>Export Ledger CSV</span>
+          <Download className="h-3.5 w-3.5 text-muted" />
+          <span>Export CSV</span>
         </button>
       </div>
 
-      <div className="overflow-hidden rounded border border-slate-200 bg-white">
+      <div className="border-t border-ink">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 bg-slate-50">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-hairline">
               <tr>
                 <th className="px-4 py-2.5">
                   <SortableHeader
@@ -199,7 +201,7 @@ export const TransactionsPage: React.FC = () => {
                     onSort={handleSort}
                   />
                 </th>
-                <th className="px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th className="px-4 py-2.5 text-xs font-medium text-muted">
                   Reference ID
                 </th>
                 <th className="px-4 py-2.5">
@@ -221,19 +223,19 @@ export const TransactionsPage: React.FC = () => {
                     align="right"
                   />
                 </th>
-                <th className="px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th className="px-4 py-2.5 text-xs font-medium text-muted">
                   Status
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filtered.map((row) => (
+            <tbody className="divide-y divide-line">
+              {ledgerPage.pageRows.map((row) => (
                 <tr
                   key={row.key}
                   onClick={() => setInspected(row.raw)}
-                  className="cursor-pointer hover:bg-slate-50/90 transition-colors"
+                  className="cursor-pointer hover:bg-stone/40 transition-colors"
                 >
-                  <td className="px-4 py-2.5 whitespace-nowrap font-mono text-[11px] text-slate-600">
+                  <td className="px-4 py-2.5 whitespace-nowrap font-mono text-xs text-soft">
                     {formatDateShort(row.date)}
                   </td>
                   <td className="px-4 py-2.5">
@@ -250,13 +252,13 @@ export const TransactionsPage: React.FC = () => {
                     </Badge>
                   </td>
                   <td className="px-4 py-2.5">
-                    <div className="font-mono font-medium text-slate-900">{row.refId}</div>
-                    <div className="text-[11px] text-slate-500 truncate max-w-[260px]">
+                    <div className="font-mono font-medium text-ink">{row.refId}</div>
+                    <div className="text-xs text-muted truncate max-w-[260px]">
                       {row.secondaryRef}
                     </div>
                   </td>
-                  <td className="px-4 py-2.5 font-medium text-slate-900">{row.supplier}</td>
-                  <td className="px-4 py-2.5 text-right font-mono font-medium text-slate-900 tabular-nums">
+                  <td className="px-4 py-2.5 font-medium text-ink">{row.supplier}</td>
+                  <td className="px-4 py-2.5 text-right font-mono font-medium text-ink tabular-nums">
                     {formatINR(row.amount)}
                   </td>
                   <td className="px-4 py-2.5">
@@ -269,7 +271,7 @@ export const TransactionsPage: React.FC = () => {
                             e.stopPropagation();
                             navigate('investigations', { exceptionId: row.exceptionId });
                           }}
-                          className="font-mono text-[10px] font-semibold text-blue-700 hover:underline"
+                          className="font-mono text-xs font-medium text-action hover:underline"
                         >
                           {row.exceptionId}
                         </button>
@@ -281,6 +283,7 @@ export const TransactionsPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        {ledgerPage.pager}
       </div>
 
       <RecordDrawer inspected={inspected} onClose={() => setInspected(null)} />

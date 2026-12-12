@@ -122,7 +122,7 @@ export function runReconciliationEngine(
         inv.exceptionId = newExcId;
         const created: FinancialExceptionDTO = {
           id: newExcId,
-          title: `Duplicate Invoice Detected: ${inv.invoiceNumber} mirrors ${prior.invoiceNumber}`,
+          title: `Duplicate invoice: ${inv.invoiceNumber} repeats ${prior.invoiceNumber}`,
           category: 'Duplicate Invoice',
           severity: 'critical',
           status: 'open',
@@ -137,23 +137,23 @@ export function runReconciliationEngine(
           detectedAt: timestamp,
           period: inv.period,
           evidence: [
-            `Duplicate fingerprint matched ${prior.invoiceNumber} within ${settings.duplicateDetectionWindowDays}-day window.`,
+            `It has the same details as ${prior.invoiceNumber} and arrived within ${settings.duplicateDetectionWindowDays} days of it.`,
             `Shared GSTIN ${inv.supplierGstin}, PO ${inv.poNumber || 'N/A'}, and gross total ₹${inv.totalAmount.toLocaleString('en-IN')}.`,
           ],
           suspectedRootCause:
-            'Potential duplicate invoice ingestion sharing identical vendor GSTIN, PO, and value.',
+            'The same invoice seems to have been entered twice. The vendor GSTIN, PO and value all match.',
           agentConfidence: 96,
           confidenceExplanation:
-            'Exact GSTIN + PO + Gross Amount collision within configured duplicate detection window.',
-          proposedResolution: `Quarantine ${inv.invoiceNumber} and place payment block in ERP.`,
+            'GSTIN, PO and gross amount match exactly within the duplicate check window.',
+          proposedResolution: `Set ${inv.invoiceNumber} aside and block its payment in the ERP.`,
           proposedActionType: 'Duplicate Payment Block',
           timeline: [
             {
               id: `ST-${Date.now()}-${inv.id}`,
               timestamp,
               agent: 'Reconciliation Agent',
-              action: `Detected Duplicate Fingerprint Collision (${inv.invoiceNumber})`,
-              detail: `Collided with ${prior.invoiceNumber} under ${settings.duplicateDetectionWindowDays}d window.`,
+              action: `Found a duplicate invoice (${inv.invoiceNumber})`,
+              detail: `Matches ${prior.invoiceNumber} within ${settings.duplicateDetectionWindowDays} days.`,
               toolCall: `dup_guard.check_collision(po="${inv.poNumber || ''}", amt=${inv.totalAmount})`,
               status: 'flagged',
             },

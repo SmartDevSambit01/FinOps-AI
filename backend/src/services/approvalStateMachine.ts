@@ -39,17 +39,17 @@ export function assertValidTransition(from: ApprovalState, to: ApprovalState): v
 function buildOutcomeSummary(actionType: string, supplierName: string, impact: number): string {
   switch (actionType) {
     case 'TDS Ledger Adjustment':
-      return `Posted TDS journal voucher against ${supplierName}; AP sub-ledger variance cleared to ₹0.00.`;
+      return `Posted the TDS journal for ${supplierName}. The AP sub-ledger difference is now ₹0.00.`;
     case 'Duplicate Payment Block':
-      return `Quarantined duplicate invoice in TallyPrime AP batch; ₹${impact.toLocaleString('en-IN')} double payout prevented.`;
+      return `Set the duplicate invoice aside in the TallyPrime payment batch, so ₹${impact.toLocaleString('en-IN')} is not paid twice.`;
     case 'Debit Note Issuance':
-      return `Issued GST Debit Note DN-2026-118; ITC reversal & vendor balance reconciled.`;
+      return `Issued GST debit note DN-2026-118, reversed the input tax credit and reconciled the vendor balance.`;
     case 'Multi-Invoice Allocation':
-      return `Allocated RTGS batch across linked invoices; ₹0.00 unallocated residual remaining.`;
+      return `Split the RTGS payment across the linked invoices. ₹0.00 is left unallocated.`;
     case 'Bank Charge Booking':
-      return `Booked bank service fee & input GST to GL 6140; statement line reconciled.`;
+      return `Booked the bank fee and input GST to GL 6140 and reconciled the statement line.`;
     case 'Vendor Rate Hold':
-      return `Placed Vendor Rate Hold on ERP AP ledger; vendor notified for revised credit note.`;
+      return `Put a vendor rate hold on the AP ledger and asked the vendor for a revised credit note.`;
     default:
       return `Executed ${actionType} for ${supplierName}.`;
   }
@@ -129,7 +129,7 @@ export async function executeApprovedRequest(
     throw new DomainError(
       403,
       'SELF_APPROVAL_PROHIBITED',
-      `Maker-checker violation: requester cannot approve their own action.`
+      `You cannot approve a request you made yourself.`
     );
   }
 
@@ -176,7 +176,7 @@ export async function executeApprovedRequest(
       action: 'RESOLUTION_EXECUTING',
       entityType: 'Resolution',
       entityId: resId,
-      summary: `Started execution of approved action ${approval.actionType} (${approvalId}).`,
+      summary: `Started the approved action ${approval.actionType} (${approvalId}).`,
       beforeState: 'status=APPROVED',
       afterState: 'status=EXECUTING',
       timestamp: ts,
@@ -191,7 +191,7 @@ export async function executeApprovedRequest(
       assertValidTransition('EXECUTING', 'EXECUTION_FAILED');
       const failReason = !linkedExc
         ? `Linked exception ${approval.exceptionId} missing.`
-        : 'ERP connector rejected journal batch during execution.';
+        : 'The ERP rejected the journal entries.';
 
       const failedApr = await tx.approvalRequest.update({
         where: { id: approvalId },
@@ -308,7 +308,7 @@ export async function executeApprovedRequest(
         where: { id: resId },
         data: {
           status: 'VERIFICATION_FAILED',
-          verificationNotes: 'Post-execution ledger verification failed invariant check.',
+          verificationNotes: 'The ledger check after the change failed.',
         },
       });
       await appendAuditEntry(tx, {
@@ -339,7 +339,7 @@ export async function executeApprovedRequest(
       where: { id: resId },
       data: {
         status: 'VERIFIED',
-        verificationNotes: `Verified zero unresolved discrepancy across ${txnIds.length} bank txn(s) and linked AP records.`,
+        verificationNotes: `Checked ${txnIds.length} bank transaction(s) and the linked AP records. Nothing is left unmatched.`,
         verifiedAt,
       },
     });
@@ -351,7 +351,7 @@ export async function executeApprovedRequest(
         id: `ST-${Date.now()}-1`,
         timestamp: ts,
         agent: 'Resolution Agent',
-        action: `Executed Approved Action (${approval.actionType})`,
+        action: `Ran the approved action (${approval.actionType})`,
         detail: `${outcomeSummary} Approved by ${approver.name}.`,
         toolCall: `erp_gl.execute_approved("${approvalId}")`,
         status: 'completed',
@@ -360,7 +360,7 @@ export async function executeApprovedRequest(
         id: `ST-${Date.now()}-2`,
         timestamp: verifiedAt,
         agent: 'Reporting Agent',
-        action: 'Verified Zero Residual & Updated Reconciliation Ledger',
+        action: 'Checked nothing is left unmatched and updated the ledger',
         detail: `Post-execution verification passed for ${linkedExc.id}.`,
         toolCall: `verifier.check_zero_residual("${linkedExc.id}")`,
         status: 'completed',
@@ -413,7 +413,7 @@ export async function executeApprovedRequest(
           reconciliationRunId: latestRun?.id ?? null,
           timestamp: verifiedAt,
           agent: 'Reporting Agent',
-          task: `Verified Execution & Recomputed Reconciliation Metrics for ${approval.exceptionId}`,
+          task: `Checked the change and updated the totals for ${approval.exceptionId}`,
           status: 'completed',
           durationMs: 410,
           retries: 0,
@@ -422,7 +422,7 @@ export async function executeApprovedRequest(
             {
               name: 'verifier.confirm_ledger_state',
               target: approval.exceptionId,
-              result: 'Verification passed — 0 residual discrepancy',
+              result: 'Check passed. Nothing is left unmatched.',
               status: 'ok',
             },
           ]),
@@ -470,7 +470,7 @@ export async function approveAndExecuteRequest(
   } = params;
 
   const ts = new Date().toISOString();
-  const cleanNote = note?.trim() || 'Approved after evidence & ledger verification.';
+  const cleanNote = note?.trim() || 'Approved after checking the evidence and the ledger.';
 
   const approver = await prisma.user.findUnique({ where: { id: approverUserId } });
   if (!approver || approver.organisationId !== organisationId) {
@@ -646,7 +646,7 @@ export async function rejectApprovalRequest(
         id: `ST-${Date.now()}`,
         timestamp: ts,
         agent: 'Orchestrator Agent',
-        action: 'Recorded Approval Rejection & Blocked Automated Execution',
+        action: 'Recorded the rejection and stopped the action',
         detail: `${approver.name} rejected ${approvalId}: "${cleanReason}"`,
         toolCall: `approvals.reject("${approvalId}")`,
         status: 'flagged',
@@ -675,7 +675,7 @@ export async function rejectApprovalRequest(
         reconciliationRunId: latestRun?.id ?? null,
         timestamp: ts,
         agent: 'Orchestrator Agent',
-        task: `Blocked Automated Execution for Rejected ${approvalId}`,
+        task: `Stopped the rejected action ${approvalId}`,
         status: 'completed',
         durationMs: 190,
         retries: 0,
@@ -733,7 +733,7 @@ export async function cancelApprovalRequest(
 
   assertValidTransition(approval.status as ApprovalState, 'CANCELLED');
   const ts = new Date().toISOString();
-  const note = reason?.trim() || 'Cancelled by operator prior to execution.';
+  const note = reason?.trim() || 'Cancelled before it ran.';
 
   return prisma.$transaction(async (tx) => {
     const cancelled = await tx.approvalRequest.update({
