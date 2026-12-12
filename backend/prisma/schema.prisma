@@ -1,0 +1,368 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Organisation {
+  id                           String   @id
+  orgName                      String
+  gstin                        String   @unique
+  pan                          String
+  fyLabel                      String
+  autoMatchToleranceInr        Float    @default(50)
+  tdsAutoReconcileEnabled      Boolean  @default(true)
+  approvalThresholdInr         Float    @default(25000)
+  duplicateDetectionWindowDays Int      @default(45)
+  trueForgePipelineEndpoint    String
+  erpConnector                 String
+  bankFeedStatus               String   @default("Connected")
+  gstnSyncStatus               String   @default("Connected")
+  createdAt                    DateTime @default(now())
+  updatedAt                    DateTime @updatedAt
+
+  users              User[]
+  purchaseOrders     PurchaseOrder[]
+  supplierInvoices   SupplierInvoice[]
+  bankTransactions   BankTransaction[]
+  exceptions         FinancialException[]
+  reconciliationRuns ReconciliationRun[]
+  approvalRequests   ApprovalRequest[]
+  resolutionRecords  ResolutionRecord[]
+  agentActivities    AgentActivityEvent[]
+  auditLogs          AuditLogEntry[]
+}
+
+model User {
+  id             String   @id
+  organisationId String
+  name           String
+  email          String   @unique
+  role           String   // FINANCE_MANAGER | FINOPS_ANALYST | CONTROLLER | SYSTEM_AGENT
+  title          String
+  avatarInitials String
+  canApprove     Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  organisation         Organisation         @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  triggeredRuns        ReconciliationRun[]  @relation("RunTriggeredBy")
+  requestedApprovals   ApprovalRequest[]    @relation("ApprovalRequestedBy")
+  decidedApprovals     ApprovalRequest[]    @relation("ApprovalDecidedBy")
+  executedResolutions  ResolutionRecord[]   @relation("ResolutionExecutedBy")
+  auditLogs            AuditLogEntry[]      @relation("AuditActor")
+
+  @@index([organisationId, role])
+}
+
+model PurchaseOrder {
+  id             String   @id
+  organisationId String
+  poNumber       String
+  date           String
+  deliveryDate   String
+  supplierName   String
+  category       String
+  orderedQty     Int
+  receivedQty    Int
+  unitRate       Float
+  taxAmount      Float
+  totalAmount    Float
+  status         String   // matched | partial | unmatched | duplicate
+  grnNumber      String
+  period         String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organisation     Organisation                   @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  invoices         SupplierInvoice[]
+  transactionLinks TransactionPurchaseOrderLink[]
+
+  @@unique([organisationId, poNumber])
+  @@index([organisationId, period, status])
+}
+
+model SupplierInvoice {
+  id             String   @id
+  organisationId String
+  invoiceNumber  String
+  date           String
+  dueDate        String
+  supplierName   String
+  supplierGstin  String
+  poId           String?
+  poNumber       String?
+  baseAmount     Float
+  gstAmount      Float
+  totalAmount    Float
+  tdsApplicable  Float    @default(0)
+  status         String   // matched | partial | unmatched | duplicate
+  hsnSac         String
+  period         String
+  exceptionId    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organisation     Organisation              @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  purchaseOrder    PurchaseOrder?            @relation(fields: [poId], references: [id], onDelete: SetNull)
+  exception        FinancialException?       @relation("InvoiceException", fields: [exceptionId], references: [id], onDelete: SetNull)
+  transactionLinks TransactionInvoiceLink[]
+
+  @@unique([organisationId, invoiceNumber])
+  @@index([organisationId, period, status])
+  @@index([supplierGstin, poNumber, totalAmount])
+  @@index([exceptionId])
+}
+
+model BankTransaction {
+  id             String   @id
+  organisationId String
+  utr            String
+  date           String
+  valueDate      String
+  bankAccount    String
+  channel        String
+  supplierName   String
+  narration      String
+  amount         Float
+  matchedAmount  Float    @default(0)
+  status         String   // matched | partial | unmatched | duplicate
+  period         String
+  exceptionId    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organisation       Organisation                   @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  exception          FinancialException?            @relation("TxnException", fields: [exceptionId], references: [id], onDelete: SetNull)
+  invoiceLinks       TransactionInvoiceLink[]
+  purchaseOrderLinks TransactionPurchaseOrderLink[]
+
+  @@unique([organisationId, utr])
+  @@index([organisationId, period, status])
+  @@index([exceptionId])
+}
+
+model TransactionInvoiceLink {
+  id                String   @id @default(cuid())
+  bankTransactionId String
+  supplierInvoiceId String
+  allocatedAmount   Float    @default(0)
+  createdAt         DateTime @default(now())
+
+  bankTransaction BankTransaction @relation(fields: [bankTransactionId], references: [id], onDelete: Cascade)
+  supplierInvoice SupplierInvoice @relation(fields: [supplierInvoiceId], references: [id], onDelete: Cascade)
+
+  @@unique([bankTransactionId, supplierInvoiceId])
+  @@index([supplierInvoiceId])
+}
+
+model TransactionPurchaseOrderLink {
+  id                String   @id @default(cuid())
+  bankTransactionId String
+  purchaseOrderId   String
+  createdAt         DateTime @default(now())
+
+  bankTransaction BankTransaction @relation(fields: [bankTransactionId], references: [id], onDelete: Cascade)
+  purchaseOrder   PurchaseOrder   @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+
+  @@unique([bankTransactionId, purchaseOrderId])
+  @@index([purchaseOrderId])
+}
+
+model ReconciliationRun {
+  id                String   @id
+  organisationId    String
+  startedAt         String
+  completedAt       String
+  period            String
+  triggeredByUserId String?
+  triggeredBy       String
+  recordsProcessed  Int
+  matchedCount      Int
+  partialCount      Int
+  unmatchedCount    Int
+  duplicateCount    Int
+  totalVolumeInr    Float
+  matchedVolumeInr  Float
+  status            String   // completed | running | completed_with_exceptions
+  createdAt         DateTime @default(now())
+
+  organisation    Organisation         @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  triggeredByUser User?                @relation("RunTriggeredBy", fields: [triggeredByUserId], references: [id], onDelete: SetNull)
+  exceptions      FinancialException[]
+  agentActivities AgentActivityEvent[]
+
+  @@index([organisationId, startedAt])
+}
+
+model FinancialException {
+  id                    String   @id
+  organisationId        String
+  reconciliationRunId   String?
+  title                 String
+  category              String
+  severity              String
+  status                String   // open | investigating | pending_approval | resolved | rejected
+  supplierName          String
+  invoiceId             String?
+  invoiceNumber         String?
+  poNumber              String?
+  expectedAmount        Float
+  actualAmount          Float
+  discrepancyAmount     Float
+  detectedAt            String
+  period                String
+  evidenceJson          String
+  suspectedRootCause    String
+  agentConfidence       Int
+  confidenceExplanation String
+  proposedResolution    String
+  proposedActionType    String
+  timelineJson          String
+  verificationResult    String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  organisation      Organisation       @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  reconciliationRun ReconciliationRun? @relation(fields: [reconciliationRunId], references: [id], onDelete: SetNull)
+  linkedInvoices    SupplierInvoice[]  @relation("InvoiceException")
+  linkedBankTxns    BankTransaction[]  @relation("TxnException")
+  approvalRequests  ApprovalRequest[]
+  resolutionRecords ResolutionRecord[]
+
+  @@index([organisationId, period, status])
+  @@index([severity])
+}
+
+model ApprovalRequest {
+  id                     String   @id
+  organisationId         String
+  exceptionId            String
+  title                  String
+  pendingAction          String
+  actionType             String
+  financialImpact        Float
+  impactNote             String
+  supplierName           String
+  supportingEvidenceJson String
+  reason                 String
+  requestingAgent        String
+  requestedByUserId      String?
+  requestedByName        String?
+  requestedAt            String
+  period                 String
+  // PENDING | APPROVED | REJECTED | EXECUTING | EXECUTED | VERIFIED | EXECUTION_FAILED | VERIFICATION_FAILED | CANCELLED
+  status                 String   @default("PENDING")
+  decidedByUserId        String?
+  decidedByName          String?
+  decidedAt              String?
+  decisionNote           String?
+  rejectionReason        String?
+  executionOutcome       String?
+  verificationStatus     String?  @default("pending")
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  organisation     Organisation       @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  exception        FinancialException @relation(fields: [exceptionId], references: [id], onDelete: Cascade)
+  requestedByUser  User?              @relation("ApprovalRequestedBy", fields: [requestedByUserId], references: [id], onDelete: SetNull)
+  decidedByUser    User?              @relation("ApprovalDecidedBy", fields: [decidedByUserId], references: [id], onDelete: SetNull)
+  resolutionRecord ResolutionRecord?
+
+  @@index([organisationId, status, period])
+  @@index([exceptionId])
+  @@index([requestedByUserId])
+}
+
+model ResolutionRecord {
+  id                String   @id
+  organisationId    String
+  approvalRequestId String   @unique
+  exceptionId       String
+  actionType        String
+  status            String   // EXECUTING | EXECUTED | VERIFIED | EXECUTION_FAILED | VERIFICATION_FAILED
+  executedByUserId  String?
+  executedByAgent   String
+  ledgerPayloadJson String
+  outcomeSummary    String
+  verificationNotes String?
+  executedAt        String
+  verifiedAt        String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  organisation    Organisation       @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  approvalRequest ApprovalRequest    @relation(fields: [approvalRequestId], references: [id], onDelete: Cascade)
+  exception       FinancialException @relation(fields: [exceptionId], references: [id], onDelete: Cascade)
+  executedByUser  User?              @relation("ResolutionExecutedBy", fields: [executedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([organisationId, exceptionId])
+}
+
+model AgentActivityEvent {
+  id                  String   @id
+  organisationId      String
+  runId               String
+  reconciliationRunId String?
+  timestamp           String
+  agent               String
+  task                String
+  status              String
+  durationMs          Int
+  toolCallsJson       String
+  retries             Int      @default(0)
+  handoffTo           String?
+  errorMessage        String?
+  entityRef           String?
+  createdAt           DateTime @default(now())
+
+  organisation      Organisation       @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  reconciliationRun ReconciliationRun? @relation(fields: [reconciliationRunId], references: [id], onDelete: SetNull)
+
+  @@index([organisationId, timestamp])
+  @@index([agent])
+  @@index([runId])
+}
+
+model AuditLogEntry {
+  id               String   @id
+  organisationId   String
+  seq              Int
+  timestamp        String
+  actorUserId      String?
+  actor            String
+  actorType        String   // human | agent | system
+  action           String
+  entityType       String
+  entityId         String
+  summary          String
+  beforeState      String?
+  afterState       String?
+  verificationHash String
+  previousHash     String
+  createdAt        DateTime @default(now())
+
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Cascade)
+  actorUser    User?        @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@unique([organisationId, seq])
+  @@index([organisationId, timestamp])
+  @@index([entityType, entityId])
+}
+
+model McpIdempotencyRecord {
+  id             String   @id @default(cuid())
+  organisationId String
+  idempotencyKey String   @unique
+  toolName       String
+  entityId       String
+  status         String   // IN_PROGRESS | SUCCEEDED | FAILED
+  responseJson   String?
+  errorMessage   String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([organisationId, toolName, entityId])
+}
