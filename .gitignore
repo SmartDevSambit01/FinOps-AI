@@ -5,3 +5,6 @@ DESIGN.md
 .agents/
 .claude/
 skills-lock.json
+*.db
+*.db-journal
+*.tsbuildinfo

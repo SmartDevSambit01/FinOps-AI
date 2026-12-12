@@ -1,0 +1,24 @@
+# Render Blueprint for the backend. Free plan: the disk is wiped on every restart,
+# so the start command rebuilds the database with sample data each time.
+services:
+  - type: web
+    name: finops-ai-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci --include=dev && npx prisma generate && npm run build
+    startCommand: npx prisma migrate deploy && npm run prisma:seed && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATABASE_URL
+        value: file:./dev.db
+      - key: CORS_ORIGIN
+        sync: false # your Vercel URL, e.g. https://finops-ai.vercel.app
+      - key: FINOPS_MCP_INTERNAL_TOKEN
+        generateValue: true

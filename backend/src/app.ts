@@ -16,19 +16,10 @@ export function createApp(prisma: PrismaClient) {
     process.env.CORS_ORIGIN || 'http://127.0.0.1:5173,http://localhost:5173'
   )
     .split(',')
-    .map((o) => o.trim());
+    .map((o) => o.trim().replace(/\/$/, ''));
 
-  app.use(
-    cors({
-      origin(origin, callback) {
-        if (!origin || allowedOrigins.includes(origin)) {
-          callback(null, true);
-        } else {
-          callback(null, true); // Local dev convenience; tighten in production
-        }
-      },
-    })
-  );
+  // Browsers on other sites get no CORS headers. Non-browser clients (MCP, curl) are unaffected.
+  app.use(cors({ origin: allowedOrigins }));
 
   app.use(express.json({ limit: '1mb' }));
 
@@ -65,7 +56,10 @@ export function createApp(prisma: PrismaClient) {
     res.status(500).json({
       error: {
         code: 'INTERNAL_SERVER_ERROR',
-        message: err instanceof Error ? err.message : 'Unexpected server error.',
+        message:
+          process.env.NODE_ENV !== 'production' && err instanceof Error
+            ? err.message
+            : 'Unexpected server error.',
       },
     });
   });

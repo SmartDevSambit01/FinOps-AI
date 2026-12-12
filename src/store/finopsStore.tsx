@@ -165,7 +165,7 @@ export const FinOpsProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const msg =
         err instanceof ApiError
           ? err.message
-          : 'Can\'t reach the FinOps AI server at http://127.0.0.1:4000.';
+          : 'The server did not respond. It may be waking up, so wait a minute and try again.';
       setLoadError(msg);
     } finally {
       if (mountedRef.current) setIsLoading(false);
